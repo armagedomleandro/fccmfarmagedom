@@ -1,0 +1,48 @@
+import { and, eq, ilike } from "drizzle-orm";
+import { database } from "@/db/client";
+import { athletes, categories, registrations } from "@/db/schema";
+import { requireEvent } from "@/lib/access";
+import { createAthlete, registerAthlete } from "@/modules/athletes/actions";
+
+export default async function AthletesPage({ params, searchParams }: {
+  params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { eventId } = await params;
+  const { q = "" } = await searchParams;
+  const { event, roles } = await requireEvent(eventId, ["admin", "credentialing", "weighin"]);
+  const db = database();
+  const allAthletes = await db.select({ id: athletes.id, fullName: athletes.fullName, birthDate: athletes.birthDate })
+    .from(athletes).where(and(eq(athletes.organizerId, event.organizerId), q ? ilike(athletes.fullName, `%${q.slice(0, 80)}%`) : undefined))
+    .orderBy(athletes.fullName).limit(100);
+  const enrolled = await db.select({ id: registrations.id, fullName: athletes.fullName,
+    trainerName: registrations.trainerName, state: registrations.state, weighin: registrations.weighinState,
+    bib: registrations.bibNumber })
+    .from(registrations).innerJoin(athletes, eq(athletes.id, registrations.athleteId))
+    .where(and(eq(registrations.eventId, eventId), q ? ilike(athletes.fullName, `%${q.slice(0, 80)}%`) : undefined))
+    .orderBy(athletes.fullName).limit(200);
+  const options = await db.select().from(categories).where(and(eq(categories.eventId, eventId), eq(categories.state, "open")))
+    .orderBy(categories.sortOrder, categories.name);
+  const canEdit = roles.includes("admin") || roles.includes("credentialing");
+  return <><p className="eyebrow">Atletas</p><h1>Inscritos e cadastro geral</h1>
+    <form className="search-form"><input name="q" defaultValue={q} placeholder="Buscar atleta pelo nome" aria-label="Buscar atleta pelo nome" /><button>Buscar</button></form>
+    <section className="panel"><h2>Inscritos neste evento <small>({enrolled.length})</small></h2>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
+        <tbody>{enrolled.map((item) => <tr key={item.id}><td>{item.bib ?? "—"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "—"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>)}</tbody></table>
+        {!enrolled.length && <p className="muted">Nenhum inscrito encontrado.</p>}</div></section>
+    <section className="panel"><h2>Cadastro geral <small>({allAthletes.length}{allAthletes.length === 100 ? "+" : ""})</small></h2>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>Nascimento</th></tr></thead><tbody>
+        {allAthletes.map((item) => <tr key={item.id}><td>{item.fullName}</td><td>{item.birthDate ?? "—"}</td></tr>)}</tbody></table></div></section>
+    {canEdit && <><section className="panel"><h2>Cadastrar atleta</h2><p className="muted">Antes de cadastrar, busque pelo nome para conferir possíveis duplicidades.</p>
+      <form action={createAthlete.bind(null, eventId)} className="data-form"><label>Nome completo<input name="fullName" required minLength={3} /></label>
+        <label>Nascimento<input type="date" name="birthDate" required /></label><button>Cadastrar</button></form></section>
+      <section className="panel"><h2>Inscrever no evento</h2><p className="muted">Só atletas cadastrados aparecem na lista. A inscrição pode ter várias categorias e um treinador.</p>
+        <form action={registerAthlete.bind(null, eventId)} className="stack-form"><label>Atleta<select name="athleteId" required><option value="">Selecione</option>{allAthletes.map((a) => <option key={a.id} value={a.id}>{a.fullName} · {a.birthDate}</option>)}</select></label>
+          <label>Nome do treinador<input name="trainerName" maxLength={160} placeholder="Será exibido na súmula" /></label>
+          <fieldset><legend>Categorias</legend>{options.map((category) => <label className="check-row" key={category.id}><input type="checkbox" name="categoryId" value={category.id} />{category.division} · {category.name}</label>)}</fieldset>
+          <details><summary>Autorização de responsável, se menor</summary><label>Nome do responsável<input name="guardianName" /></label>
+            <label>Referência da autorização assinada<input name="consentReference" /></label><label className="check-row"><input type="checkbox" name="consentConfirmed" />Autorização conferida</label></details>
+          <label>Motivo de exceção fora do prazo (apenas administrador)<input name="exceptionReason" minLength={10} /></label>
+          <button className="primary-button" disabled={!options.length}>Confirmar inscrição</button></form></section></>}
+  </>;
+}

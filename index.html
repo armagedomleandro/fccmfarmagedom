@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111018" />
+    <title>Campeonatos | FCCMF e Armageddon</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="welcome" aria-labelledby="welcome-title">
+        <div class="brands" aria-label="Organizações">
+          <div class="brand brand-fccmf">
+            <img src="./assets/fccmf.png" alt="Logomarca da FCCMF" onerror="this.hidden=true" />
+            <span class="brand-fallback" aria-hidden="true">FCCMF</span>
+          </div>
+          <div class="brand brand-armageddon">
+            <img src="./assets/armageddon.png" alt="Logomarca Armageddon" onerror="this.hidden=true" />
+            <span class="brand-fallback" aria-hidden="true">ARMAGEDDON</span>
+          </div>
+        </div>
+        <p class="eyebrow">Plataforma de campeonatos</p>
+        <h1 id="welcome-title">Cada atleta.<br /><em>Cada conquista.</em></h1>
+        <p class="intro">Inscrições, pesagem e organização dos eventos em um só lugar.</p>
+      </section>
+
+      <section class="access" aria-labelledby="access-title">
+        <div class="access-heading">
+          <span class="badge">Acesso da equipe</span>
+          <h2 id="access-title">Bem-vindo ao campeonato</h2>
+          <p>Entre com sua conta para consultar os eventos disponíveis.</p>
+        </div>
+        <form id="login-form">
+          <label for="email">Usuário ou e-mail</label>
+          <input id="email" name="email" autocomplete="username" required placeholder="seu.usuario" />
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" minlength="15" required placeholder="Sua senha" />
+          <button type="submit">Entrar no sistema <span aria-hidden="true">→</span></button>
+          <p id="notice" class="notice" role="status" aria-live="polite"></p>
+        </form>
+        <p class="access-footer">Acesso reservado à organização e às equipes autorizadas.</p>
+      </section>
+    </main>
+    <script src="./main.js"></script>
+  </body>
+</html>

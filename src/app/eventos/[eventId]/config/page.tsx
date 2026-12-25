@@ -1,0 +1,49 @@
+import { eq } from "drizzle-orm";
+import { database } from "@/db/client";
+import { categories, eventRoles, users } from "@/db/schema";
+import { requireEvent } from "@/lib/access";
+import { archiveCategory, createCategory, updateEvent } from "@/modules/events/actions";
+import { createTeamUser, revokeEventRole } from "@/modules/users/actions";
+
+function localValue(date: Date | null) {
+  if (!date) return "";
+  const parts = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Fortaleza", year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+  return parts.replace(" ", "T");
+}
+
+export default async function ConfigPage({ params }: { params: Promise<{ eventId: string }> }) {
+  const { eventId } = await params;
+  const { event, user, roles } = await requireEvent(eventId);
+  if (!user.isDeveloper && !roles.includes("admin")) return <p>Acesso restrito à administração.</p>;
+  const db = database();
+  const list = await db.select().from(categories).where(eq(categories.eventId, eventId)).orderBy(categories.division, categories.sortOrder);
+  const team = await db.select({ userId: users.id, name: users.displayName, username: users.username,
+    role: eventRoles.role, active: eventRoles.active }).from(eventRoles)
+    .innerJoin(users, eq(users.id, eventRoles.userId)).where(eq(eventRoles.eventId, eventId)).orderBy(users.displayName);
+  return <><p className="eyebrow">Configurações</p><h1>Evento e categorias</h1><p className="muted">Os horários são informados no fuso de Fortaleza. Sem prazo cadastrado, a inscrição e a pesagem ficam fechadas.</p>
+    <section className="panel"><h2>Dados do evento</h2><form action={updateEvent.bind(null, eventId)} className="data-form">
+      <label>Nome<input name="name" required defaultValue={event.name} /></label>
+      <label>Data do evento<input name="startsOn" type="date" defaultValue={event.startsOn ?? ""} /></label>
+      <label>Local<input name="venue" defaultValue={event.venue ?? ""} /></label>
+      <label>Situação<select name="status" defaultValue={event.status}><option value="draft">Em preparação</option><option value="open">Aberto</option><option value="closed">Encerrado</option></select></label>
+      <label>Inscrições: início<input name="registrationOpensAt" type="datetime-local" defaultValue={localValue(event.registrationOpensAt)} /></label>
+      <label>Inscrições: fim<input name="registrationClosesAt" type="datetime-local" defaultValue={localValue(event.registrationClosesAt)} /></label>
+      <label>Pesagem: início<input name="weighinOpensAt" type="datetime-local" defaultValue={localValue(event.weighinOpensAt)} /></label>
+      <label>Pesagem: fim<input name="weighinClosesAt" type="datetime-local" defaultValue={localValue(event.weighinClosesAt)} /></label>
+      <button>Salvar alterações</button></form></section>
+    <section className="panel"><h2>Categorias</h2>{list.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Divisão</th><th>Categoria</th><th>Situação</th><th></th></tr></thead><tbody>
+      {list.map((c) => <tr key={c.id}><td>{c.division}</td><td>{c.name}</td><td>{c.state}</td><td>{c.state !== "archived" && c.state !== "closed" && <form action={archiveCategory.bind(null, eventId, c.id)}><button className="text-button">Arquivar</button></form>}</td></tr>)}</tbody></table></div> : <p className="muted">Nenhuma categoria cadastrada. Confirme a lista oficial antes de adicioná-las.</p>}
+      <h3>Adicionar categoria</h3><form action={createCategory.bind(null, eventId)} className="data-form"><label>Divisão<input name="division" required placeholder="Ex.: Classic Physique" /></label>
+        <label>Nome<input name="name" required placeholder="Ex.: Estreantes" /></label><button>Adicionar</button></form></section>
+    <section className="panel"><h2>Equipe e permissões</h2><p className="muted">Cada pessoa usa sua própria conta. Compartilhe a senha inicial por um canal seguro.</p>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>
+        {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{member.active ? "Ativo" : "Revogado"}</td>
+          <td>{member.active && <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}><button className="text-button">Revogar</button></form>}</td></tr>)}</tbody></table></div>
+      <h3>Adicionar usuário</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
+        <label>Nome<input name="displayName" required minLength={3} /></label>
+        <label>E-mail<input name="username" type="email" required /></label>
+        <label>Senha inicial (mínimo 15 caracteres)<input name="password" type="password" minLength={15} required autoComplete="new-password" /></label>
+        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
+        <button>Adicionar à equipe</button></form></section></>;
+}
