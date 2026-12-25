@@ -1,4 +1,4 @@
-import { hash, Algorithm } from "@node-rs/argon2";
+import { hash } from "@node-rs/argon2";
 import { config } from "dotenv";
 import pg from "pg";
 
@@ -19,7 +19,7 @@ try {
   const existing = await client.query("SELECT id FROM users WHERE username = $1", [email]);
   if (existing.rowCount) throw new Error("A conta já existe; o bootstrap não redefine senhas.");
   const organization = await client.query("INSERT INTO organizers (name) VALUES ($1) RETURNING id", ["FCCMF / Armageddon"]);
-  const passwordHash = await hash(password + pepper, { algorithm: Algorithm.Argon2id });
+  const passwordHash = await hash(password + pepper);
   await client.query("INSERT INTO users (organizer_id, username, display_name, password_hash, is_developer) VALUES ($1,$2,$3,$4,true)",
     [organization.rows[0].id, email, "Paulo Araújo", passwordHash]);
   await client.query("COMMIT");

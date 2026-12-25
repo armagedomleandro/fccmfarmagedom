@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { Algorithm, hash, verify } from "@node-rs/argon2";
+import { hash, verify } from "@node-rs/argon2";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -62,7 +62,7 @@ export async function changePassword(_: PasswordState, form: FormData): Promise<
   if (!account || !(await verify(account.passwordHash, current + pepper))) {
     return { error: "Senha atual incorreta." };
   }
-  const passwordHash = await hash(next + pepper, { algorithm: Algorithm.Argon2id });
+  const passwordHash = await hash(next + pepper);
   await db.transaction(async (tx) => {
     await tx.update(users).set({ passwordHash, failedAttempts: 0, lockedUntil: null }).where(eq(users.id, user.id));
     await tx.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.userId, user.id));

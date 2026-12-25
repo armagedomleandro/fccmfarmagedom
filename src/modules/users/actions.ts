@@ -1,6 +1,6 @@
 "use server";
 
-import { hash, Algorithm } from "@node-rs/argon2";
+import { hash } from "@node-rs/argon2";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -19,7 +19,7 @@ export async function createTeamUser(eventId: string, form: FormData) {
     password: form.get("password"), role: form.get("role") });
   const pepper = process.env.AUTH_PEPPER;
   if (!pepper || pepper.length < 32) throw new Error("AUTH_PEPPER não configurado.");
-  const passwordHash = await hash(input.password + pepper, { algorithm: Algorithm.Argon2id });
+  const passwordHash = await hash(input.password + pepper);
   await database().transaction(async (tx) => {
     const [newUser] = await tx.insert(users).values({ organizerId: event.organizerId,
       username: input.username, displayName: input.displayName, passwordHash }).returning({ id: users.id });
