@@ -1,0 +1,10 @@
+.git
+.next
+node_modules
+.env*
+!.env.example
+README.md
+reference
+.tmp_library
+data
+*.tsbuildinfo

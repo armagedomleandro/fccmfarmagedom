@@ -14,22 +14,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26.15.0'
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
-      - name: Gerar migra��o Drizzle para revis�o
+      - name: Verificar migrações Drizzle
         run: |
           npm run db:generate
-          for migration in src/db/migrations/*.sql; do
-            echo "=== BEGIN MIGRATION: $migration ==="
-            cat "$migration"
-            echo "=== END MIGRATION: $migration ==="
-          done
-          for metadata in src/db/migrations/meta/*; do
-            echo "=== BEGIN METADATA: $metadata ==="
-            base64 -w0 "$metadata"
-            echo
-            echo "=== END METADATA: $metadata ==="
-          done
-
+          git diff --exit-code -- src/db/migrations
+          test -z "$(git ls-files --others --exclude-standard src/db/migrations)"
+      - name: Verificar imagem Node 26 para GuaraCloud
+        run: docker build --tag fccmfarmagedom:verify .
