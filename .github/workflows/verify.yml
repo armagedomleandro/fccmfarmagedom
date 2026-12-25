@@ -18,3 +18,12 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
+      - name: Gerar migra��o Drizzle para revis�o
+        run: |
+          npm run db:generate
+          for migration in src/db/migrations/*.sql; do
+            echo "=== BEGIN MIGRATION: $migration ==="
+            cat "$migration"
+            echo "=== END MIGRATION: $migration ==="
+          done
+
