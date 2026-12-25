@@ -22,7 +22,8 @@ export async function createTeamUser(eventId: string, form: FormData) {
   const passwordHash = await hash(input.password + pepper);
   await database().transaction(async (tx) => {
     const [newUser] = await tx.insert(users).values({ organizerId: event.organizerId,
-      username: input.username, displayName: input.displayName, passwordHash }).returning({ id: users.id });
+      username: input.username, displayName: input.displayName, passwordHash,
+      mustChangePassword: true }).returning({ id: users.id });
     await tx.insert(eventRoles).values({ eventId, userId: newUser.id, role: input.role });
     await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "user", entityId: newUser.id,
       operation: "create", after: { username: input.username, role: input.role } });

@@ -42,13 +42,13 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
     path: "/", maxAge: 12 * 60 * 60,
   });
-  redirect("/eventos");
+  redirect(user.mustChangePassword ? "/conta" : "/eventos");
 }
 
 export type PasswordState = { error: string };
 
 export async function changePassword(_: PasswordState, form: FormData): Promise<PasswordState> {
-  const user = await requireUser();
+  const user = await requireUser({ allowPasswordChange: true });
   const current = String(form.get("currentPassword") ?? "");
   const next = String(form.get("newPassword") ?? "");
   const confirm = String(form.get("confirmPassword") ?? "");
@@ -64,7 +64,8 @@ export async function changePassword(_: PasswordState, form: FormData): Promise<
   }
   const passwordHash = await hash(next + pepper);
   await db.transaction(async (tx) => {
-    await tx.update(users).set({ passwordHash, failedAttempts: 0, lockedUntil: null }).where(eq(users.id, user.id));
+    await tx.update(users).set({ passwordHash, mustChangePassword: false,
+      failedAttempts: 0, lockedUntil: null }).where(eq(users.id, user.id));
     await tx.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.userId, user.id));
   });
   (await cookies()).delete("champ_session");

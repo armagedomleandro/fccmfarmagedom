@@ -8,6 +8,13 @@
       "when": 1798172178648,
       "tag": "0000_rapid_wendell_vaughn",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798210851444,
+      "tag": "0001_handy_boomer",
+      "breakpoints": true
     }
   ]
 }

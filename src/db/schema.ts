@@ -22,6 +22,7 @@ export const users = pgTable("users", {
   username: varchar("username", { length: 120 }).notNull(), displayName: text("display_name").notNull(),
   passwordHash: text("password_hash").notNull(), active: boolean("active").notNull().default(true),
   isDeveloper: boolean("is_developer").notNull().default(false),
+  mustChangePassword: boolean("must_change_password").notNull().default(true),
   failedAttempts: integer("failed_attempts").notNull().default(0),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   createdAt: createdAt(),

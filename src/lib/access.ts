@@ -20,12 +20,14 @@ export async function currentUser() {
   if (!row || Date.now() - row.session.lastUsedAt.getTime() > 30 * 60_000) return null;
   await db.update(sessions).set({ lastUsedAt: new Date() }).where(eq(sessions.id, row.session.id));
   return { id: row.user.id, organizerId: row.user.organizerId,
-    displayName: row.user.displayName, isDeveloper: row.user.isDeveloper };
+    displayName: row.user.displayName, isDeveloper: row.user.isDeveloper,
+    mustChangePassword: row.user.mustChangePassword };
 }
 
-export async function requireUser() {
+export async function requireUser({ allowPasswordChange = false }: { allowPasswordChange?: boolean } = {}) {
   const user = await currentUser();
   if (!user) redirect("/entrar");
+  if (user.mustChangePassword && !allowPasswordChange) redirect("/conta");
   return user;
 }
 

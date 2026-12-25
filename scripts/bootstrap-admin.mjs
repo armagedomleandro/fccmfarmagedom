@@ -20,7 +20,7 @@ try {
   if (existing.rowCount) throw new Error("A conta já existe; o bootstrap não redefine senhas.");
   const organization = await client.query("INSERT INTO organizers (name) VALUES ($1) RETURNING id", ["FCCMF / Armageddon"]);
   const passwordHash = await hash(password + pepper);
-  await client.query("INSERT INTO users (organizer_id, username, display_name, password_hash, is_developer) VALUES ($1,$2,$3,$4,true)",
+  await client.query("INSERT INTO users (organizer_id, username, display_name, password_hash, is_developer, must_change_password) VALUES ($1,$2,$3,$4,true,true)",
     [organization.rows[0].id, email, "Paulo Araújo", passwordHash]);
   await client.query("COMMIT");
   console.log(`Conta developer criada para ${email}.`);
