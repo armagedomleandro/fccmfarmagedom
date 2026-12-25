@@ -26,4 +26,10 @@ jobs:
             cat "$migration"
             echo "=== END MIGRATION: $migration ==="
           done
+          for metadata in src/db/migrations/meta/*; do
+            echo "=== BEGIN METADATA: $metadata ==="
+            base64 -w0 "$metadata"
+            echo
+            echo "=== END METADATA: $metadata ==="
+          done
 
