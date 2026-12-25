@@ -84,3 +84,11 @@
   .category-edit summary{color:#f0a17a;font-weight:700;cursor:pointer;min-height:36px}
   .category-edit summary:focus-visible{outline:3px solid #fff0c8;outline-offset:3px}
   .category-edit .data-form{margin-top:.8rem}
+
+  /* Date/time controls need more room than ordinary text fields. */
+  .data-form label,.event-form label{min-width:0}
+  .data-form input,.data-form select,.event-form input,.event-form select{min-width:0;max-width:100%}
+  .event-settings-form{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+  .event-settings-form button{width:100%}
+  @media(max-width:1100px){.event-settings-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:700px){.event-settings-form{grid-template-columns:minmax(0,1fr)}}

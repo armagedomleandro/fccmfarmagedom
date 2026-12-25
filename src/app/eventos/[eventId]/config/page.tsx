@@ -25,7 +25,7 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
     .from(users).where(and(eq(users.organizerId, event.organizerId), eq(users.active, true)))
     .orderBy(users.displayName);
   return <><p className="eyebrow">Configurações</p><h1>Evento e categorias</h1><p className="muted">Os horários são informados no fuso de Fortaleza. Sem prazo cadastrado, a inscrição e a pesagem ficam fechadas.</p>
-    <section className="panel"><h2>Dados do evento</h2><form action={updateEvent.bind(null, eventId)} className="data-form">
+    <section className="panel"><h2>Dados do evento</h2><form action={updateEvent.bind(null, eventId)} className="data-form event-settings-form">
       <label>Nome<input name="name" required defaultValue={event.name} /></label>
       <label>Data do evento<input name="startsOn" type="date" defaultValue={event.startsOn ?? ""} /></label>
       <label>Local<input name="venue" defaultValue={event.venue ?? ""} /></label>
