@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { database } from "@/db/client";
 import { categories, eventRoles, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
-import { archiveCategory, createCategory, updateEvent } from "@/modules/events/actions";
+import { archiveCategory, createCategory, restoreCategory, updateCategory, updateEvent } from "@/modules/events/actions";
 import { createTeamUser, grantEventRole, revokeEventRole } from "@/modules/users/actions";
 
 function localValue(date: Date | null) {
@@ -15,7 +15,7 @@ function localValue(date: Date | null) {
 export default async function ConfigPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const { event, user, roles } = await requireEvent(eventId);
-  if (!user.isDeveloper && !roles.includes("admin")) return <p>Acesso restrito à administração.</p>;
+  if (!user.isDeveloper && !roles.includes("admin")) return <p>Acesso restrito � administra��o.</p>;
   const db = database();
   const list = await db.select().from(categories).where(eq(categories.eventId, eventId)).orderBy(categories.division, categories.sortOrder);
   const team = await db.select({ userId: users.id, name: users.displayName, username: users.username,
@@ -24,34 +24,45 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
   const organizationUsers = await db.select({ id: users.id, name: users.displayName, username: users.username })
     .from(users).where(and(eq(users.organizerId, event.organizerId), eq(users.active, true)))
     .orderBy(users.displayName);
-  return <><p className="eyebrow">Configurações</p><h1>Evento e categorias</h1><p className="muted">Os horários são informados no fuso de Fortaleza. Sem prazo cadastrado, a inscrição e a pesagem ficam fechadas.</p>
+  return <><p className="eyebrow">Configura��es</p><h1>Evento e categorias</h1><p className="muted">Os hor�rios s�o informados no fuso de Fortaleza. Sem prazo cadastrado, a inscri��o e a pesagem ficam fechadas.</p>
     <section className="panel"><h2>Dados do evento</h2><form action={updateEvent.bind(null, eventId)} className="data-form">
       <label>Nome<input name="name" required defaultValue={event.name} /></label>
       <label>Data do evento<input name="startsOn" type="date" defaultValue={event.startsOn ?? ""} /></label>
       <label>Local<input name="venue" defaultValue={event.venue ?? ""} /></label>
-      <label>Situação<select name="status" defaultValue={event.status}><option value="draft">Em preparação</option><option value="open">Aberto</option><option value="closed">Encerrado</option></select></label>
-      <label>Inscrições: início<input name="registrationOpensAt" type="datetime-local" defaultValue={localValue(event.registrationOpensAt)} /></label>
-      <label>Inscrições: fim<input name="registrationClosesAt" type="datetime-local" defaultValue={localValue(event.registrationClosesAt)} /></label>
-      <label>Pesagem: início<input name="weighinOpensAt" type="datetime-local" defaultValue={localValue(event.weighinOpensAt)} /></label>
+      <label>Situa��o<select name="status" defaultValue={event.status}><option value="draft">Em prepara��o</option><option value="open">Aberto</option><option value="closed">Encerrado</option></select></label>
+      <label>Inscri��es: in�cio<input name="registrationOpensAt" type="datetime-local" defaultValue={localValue(event.registrationOpensAt)} /></label>
+      <label>Inscri��es: fim<input name="registrationClosesAt" type="datetime-local" defaultValue={localValue(event.registrationClosesAt)} /></label>
+      <label>Pesagem: in�cio<input name="weighinOpensAt" type="datetime-local" defaultValue={localValue(event.weighinOpensAt)} /></label>
       <label>Pesagem: fim<input name="weighinClosesAt" type="datetime-local" defaultValue={localValue(event.weighinClosesAt)} /></label>
-      <button>Salvar alterações</button></form></section>
-    <section className="panel"><h2>Categorias</h2>{list.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Divisão</th><th>Categoria</th><th>Situação</th><th></th></tr></thead><tbody>
-      {list.map((c) => <tr key={c.id}><td>{c.division}</td><td>{c.name}</td><td>{c.state}</td><td>{c.state !== "archived" && c.state !== "closed" && <form action={archiveCategory.bind(null, eventId, c.id)}><button className="text-button">Arquivar</button></form>}</td></tr>)}</tbody></table></div> : <p className="muted">Nenhuma categoria cadastrada. Confirme a lista oficial antes de adicioná-las.</p>}
-      <h3>Adicionar categoria</h3><form action={createCategory.bind(null, eventId)} className="data-form"><label>Divisão<input name="division" required placeholder="Ex.: Classic Physique" /></label>
-        <label>Nome<input name="name" required placeholder="Ex.: Estreantes" /></label><button>Adicionar</button></form></section>
-    <section className="panel"><h2>Equipe e permissões</h2><p className="muted">Cada pessoa usa sua própria conta. Compartilhe a senha inicial por um canal seguro.</p>
-      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>
+      <button>Salvar altera��es</button></form></section>
+    <section className="panel"><h2>Categorias</h2>{list.length ? <div className="category-list">
+      {list.map((c) => <article className="category-item" key={c.id}>
+        <div className="category-item-heading"><div><strong>{c.division} � {c.name}</strong><span>Ordem {c.sortOrder} � {c.state === "archived" ? "Arquivada" : c.state === "closed" ? "S�mula fechada" : "Aberta"}</span></div>
+          {event.status !== "closed" && c.state === "archived" && <form action={restoreCategory.bind(null, eventId, c.id)}><button className="text-button">Reativar</button></form>}
+          {event.status !== "closed" && c.state === "open" && <form action={archiveCategory.bind(null, eventId, c.id)}><button className="text-button">Arquivar</button></form>}</div>
+        {event.status !== "closed" && c.state === "open" && <details className="category-edit"><summary>Editar categoria</summary>
+          <form action={updateCategory.bind(null, eventId, c.id)} className="data-form">
+            <label>Divis�o<input name="division" defaultValue={c.division} required minLength={2} maxLength={80} /></label>
+            <label>Nome<input name="name" defaultValue={c.name} required minLength={2} maxLength={120} /></label>
+            <label>Ordem<input name="sortOrder" type="number" defaultValue={c.sortOrder} min={0} max={9999} required /></label>
+            <button>Salvar categoria</button></form></details>}
+      </article>)}</div> : <p className="muted">Nenhuma categoria cadastrada. Confirme a lista oficial antes de adicion�-las.</p>}
+      {event.status !== "closed" && <><h3>Adicionar categoria</h3><form action={createCategory.bind(null, eventId)} className="data-form"><label>Divis�o<input name="division" required placeholder="Ex.: Classic Physique" /></label>
+        <label>Nome<input name="name" required placeholder="Ex.: Estreantes" /></label><button>Adicionar</button></form></>}</section>
+    <section className="panel"><h2>Equipe e permiss�es</h2><p className="muted">Cada pessoa usa sua pr�pria conta. Compartilhe a senha inicial por um canal seguro.</p>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situa��o</th><th></th></tr></thead><tbody>
         {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{member.active ? "Ativo" : "Revogado"}</td>
           <td>{member.active && <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}><button className="text-button">Revogar</button></form>}</td></tr>)}</tbody></table></div>
-      <h3>Dar acesso a alguém já cadastrado</h3><form action={grantEventRole.bind(null, eventId)} className="data-form">
-        <label>Usuário<select name="userId" required><option value="">Selecione</option>{organizationUsers.map((person) =>
-          <option key={person.id} value={person.id}>{person.name} — {person.username}</option>)}</select></label>
-        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
+      <h3>Dar acesso a algu�m j� cadastrado</h3><form action={grantEventRole.bind(null, eventId)} className="data-form">
+        <label>Usu�rio<select name="userId" required><option value="">Selecione</option>{organizationUsers.map((person) =>
+          <option key={person.id} value={person.id}>{person.name} - {person.username}</option>)}</select></label>
+        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fot�grafo</option><option value="coordination">Coordena��o</option><option value="admin">Administrador</option></select></label>
         <button>Dar acesso ao evento</button></form>
-      <h3>Cadastrar novo usuário</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
+      <h3>Cadastrar novo usu�rio</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
         <label>Nome<input name="displayName" required minLength={3} /></label>
         <label>E-mail<input name="username" type="email" required /></label>
-        <label>Senha inicial (mínimo 6 caracteres)<input name="password" type="password" minLength={6} required autoComplete="new-password" /></label>
-        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
-        <button>Adicionar à equipe</button></form></section></>;
+        <label>Senha inicial (m�nimo 6 caracteres)<input name="password" type="password" minLength={6} required autoComplete="new-password" /></label>
+        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fot�grafo</option><option value="coordination">Coordena��o</option><option value="admin">Administrador</option></select></label>
+        <button>Adicionar � equipe</button></form></section></>;
 }
+
