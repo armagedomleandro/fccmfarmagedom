@@ -1,8 +1,9 @@
 import { and, eq, ilike } from "drizzle-orm";
+import { Fragment } from "react";
 import { database } from "@/db/client";
 import { athletes, categories, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
-import { createAthlete, registerAthlete } from "@/modules/athletes/actions";
+import { createAthlete, registerAthlete, reinstateRegistration, updateTrainer, withdrawRegistration } from "@/modules/athletes/actions";
 
 export default async function AthletesPage({ params, searchParams }: {
   params: Promise<{ eventId: string }>;
@@ -28,7 +29,19 @@ export default async function AthletesPage({ params, searchParams }: {
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Buscar atleta pelo nome" aria-label="Buscar atleta pelo nome" /><button>Buscar</button></form>
     <section className="panel"><h2>Inscritos neste evento <small>({enrolled.length})</small></h2>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
-        <tbody>{enrolled.map((item) => <tr key={item.id}><td>{item.bib ?? "—"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "—"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>)}</tbody></table>
+        <tbody>{enrolled.map((item) => <Fragment key={item.id}><tr><td>{item.bib ?? "-"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "-"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>
+          {canEdit && event.status !== "closed" && (item.state === "confirmed" || (item.state === "withdrawn" && roles.includes("admin"))) &&
+            <tr className="registration-actions-row"><td colSpan={5}><details><summary>Gerenciar inscrição de {item.fullName}</summary>
+              {item.state === "confirmed" && <form action={updateTrainer.bind(null, eventId, item.id)} className="registration-action-form">
+                <label>Treinador<input name="trainerName" defaultValue={item.trainerName ?? ""} maxLength={160} placeholder="Nome que aparecerá na súmula" /></label>
+                <button>Salvar treinador</button></form>}
+              {item.state === "confirmed" && item.weighin === "pending" && <form action={withdrawRegistration.bind(null, eventId, item.id)} className="registration-action-form">
+                <label>Motivo da desistência<input name="reason" required minLength={10} maxLength={500} /></label>
+                <button className="text-button">Registrar desistência</button></form>}
+              {item.state === "withdrawn" && roles.includes("admin") && <form action={reinstateRegistration.bind(null, eventId, item.id)} className="registration-action-form">
+                <label>Motivo da reativação<input name="reason" required minLength={10} maxLength={500} /></label>
+                <button>Reativar inscrição</button></form>}
+            </details></td></tr>}</Fragment>)}</tbody></table>
         {!enrolled.length && <p className="muted">Nenhum inscrito encontrado.</p>}</div></section>
     <section className="panel"><h2>Cadastro geral <small>({allAthletes.length}{allAthletes.length === 100 ? "+" : ""})</small></h2>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>Nascimento</th></tr></thead><tbody>

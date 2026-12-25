@@ -80,3 +80,100 @@ async function hasAdminRole(eventId: string, userId: string) {
     .where(and(eq(eventRoles.eventId, eventId), eq(eventRoles.userId, userId), eq(eventRoles.role, "admin"), eq(eventRoles.active, true))).limit(1);
   return Boolean(row);
 }
+
+export async function updateTrainer(eventId: string, registrationId: string, form: FormData) {
+  const { user, event } = await requireEvent(eventId, ["admin", "credentialing"]);
+  if (event.status === "closed") throw new Error("Evento encerrado para alterações.");
+  const id = uuid.parse(registrationId);
+  const trainerName = z.string().trim().max(160).parse(String(form.get("trainerName") ?? "")) || null;
+  await database().transaction(async (tx) => {
+    const assigned = await tx.select({ id: categories.id, state: categories.state }).from(categoryEntries)
+      .innerJoin(categories, eq(categories.id, categoryEntries.categoryId))
+      .where(and(eq(categoryEntries.eventId, eventId), eq(categoryEntries.registrationId, id)))
+      .orderBy(categories.id);
+    if (!assigned.length) throw new Error("Inscrição não encontrada neste evento.");
+    for (const category of assigned) {
+      await tx.execute(sql`SELECT id FROM categories WHERE id = ${category.id} AND event_id = ${eventId} FOR UPDATE`);
+    }
+    const current = await tx.select({ state: categories.state }).from(categories)
+      .where(and(eq(categories.eventId, eventId), inArray(categories.id, assigned.map((item) => item.id))));
+    if (current.some((item) => item.state === "closed" || item.state === "archived")) {
+      throw new Error("Reabra a súmula antes de alterar o treinador.");
+    }
+    const [registration] = await tx.select({ trainerName: registrations.trainerName }).from(registrations)
+      .where(and(eq(registrations.id, id), eq(registrations.eventId, eventId), eq(registrations.state, "confirmed"))).limit(1);
+    if (!registration) throw new Error("Inscrição confirmada não encontrada.");
+    if (registration.trainerName === trainerName) return;
+    await tx.update(registrations).set({ trainerName, version: sql`${registrations.version} + 1` })
+      .where(and(eq(registrations.id, id), eq(registrations.eventId, eventId)));
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "registration", entityId: id,
+      operation: "update_trainer", before: { trainerName: registration.trainerName }, after: { trainerName } });
+  });
+  revalidatePath(`/eventos/${eventId}/atletas`);
+  revalidatePath(`/eventos/${eventId}/sumulas`);
+}
+
+export async function withdrawRegistration(eventId: string, registrationId: string, form: FormData) {
+  const { user, event } = await requireEvent(eventId, ["admin", "credentialing"]);
+  if (event.status === "closed") throw new Error("Evento encerrado para alterações.");
+  const id = uuid.parse(registrationId);
+  const reason = z.string().trim().min(10).max(500).parse(String(form.get("reason") ?? ""));
+  await database().transaction(async (tx) => {
+    const assigned = await tx.select({ id: categories.id }).from(categoryEntries)
+      .innerJoin(categories, eq(categories.id, categoryEntries.categoryId))
+      .where(and(eq(categoryEntries.eventId, eventId), eq(categoryEntries.registrationId, id)))
+      .orderBy(categories.id);
+    if (!assigned.length) throw new Error("Inscrição não encontrada neste evento.");
+    for (const category of assigned) {
+      await tx.execute(sql`SELECT id FROM categories WHERE id = ${category.id} AND event_id = ${eventId} FOR UPDATE`);
+    }
+    const current = await tx.select({ state: categories.state }).from(categories)
+      .where(and(eq(categories.eventId, eventId), inArray(categories.id, assigned.map((item) => item.id))));
+    if (current.length !== assigned.length || current.some((item) => item.state !== "open")) {
+      throw new Error("A desistência exige que todas as categorias estejam abertas.");
+    }
+    const [updated] = await tx.update(registrations).set({ state: "withdrawn", version: sql`${registrations.version} + 1` })
+      .where(and(eq(registrations.id, id), eq(registrations.eventId, eventId),
+        eq(registrations.state, "confirmed"), eq(registrations.weighinState, "pending")))
+      .returning({ id: registrations.id });
+    if (!updated) throw new Error("A desistência só pode ser registrada antes da pesagem.");
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "registration", entityId: id,
+      operation: "withdraw", before: { state: "confirmed" }, after: { state: "withdrawn" }, reason });
+  });
+  revalidatePath(`/eventos/${eventId}/atletas`);
+  revalidatePath(`/eventos/${eventId}/pesagem`);
+  revalidatePath(`/eventos/${eventId}/inicio`);
+}
+
+export async function reinstateRegistration(eventId: string, registrationId: string, form: FormData) {
+  const { user, event, roles } = await requireEvent(eventId, ["admin"]);
+  if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");
+  if (event.status === "closed") throw new Error("Evento encerrado para alterações.");
+  const id = uuid.parse(registrationId);
+  const reason = z.string().trim().min(10).max(500).parse(String(form.get("reason") ?? ""));
+  await database().transaction(async (tx) => {
+    const assigned = await tx.select({ id: categories.id }).from(categoryEntries)
+      .innerJoin(categories, eq(categories.id, categoryEntries.categoryId))
+      .where(and(eq(categoryEntries.eventId, eventId), eq(categoryEntries.registrationId, id)))
+      .orderBy(categories.id);
+    if (!assigned.length) throw new Error("Inscrição não encontrada neste evento.");
+    for (const category of assigned) {
+      await tx.execute(sql`SELECT id FROM categories WHERE id = ${category.id} AND event_id = ${eventId} FOR UPDATE`);
+    }
+    const current = await tx.select({ state: categories.state }).from(categories)
+      .where(and(eq(categories.eventId, eventId), inArray(categories.id, assigned.map((item) => item.id))));
+    if (current.length !== assigned.length || current.some((item) => item.state !== "open")) {
+      throw new Error("A reativação exige que todas as categorias estejam abertas.");
+    }
+    const [updated] = await tx.update(registrations).set({ state: "confirmed", version: sql`${registrations.version} + 1` })
+      .where(and(eq(registrations.id, id), eq(registrations.eventId, eventId),
+        eq(registrations.state, "withdrawn"), eq(registrations.weighinState, "pending")))
+      .returning({ id: registrations.id });
+    if (!updated) throw new Error("Somente uma inscrição retirada antes da pesagem pode ser reativada.");
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "registration", entityId: id,
+      operation: "reinstate", before: { state: "withdrawn" }, after: { state: "confirmed" }, reason });
+  });
+  revalidatePath(`/eventos/${eventId}/atletas`);
+  revalidatePath(`/eventos/${eventId}/pesagem`);
+  revalidatePath(`/eventos/${eventId}/inicio`);
+}

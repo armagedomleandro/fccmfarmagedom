@@ -63,3 +63,13 @@
 @media(prefers-reduced-motion:reduce){.login-form .login-submit,.event-form button,.data-form button,.primary-button,.login-form .password-visibility,.text-button,.login-form .login-submit::before,.login-form .login-submit span:last-child{transition:none}.login-form .login-submit:hover,.event-form button:hover,.data-form button:hover,.primary-button:hover{transform:none}}
 .sheet-management .quick-links{margin-top:1rem}.sheet-management .score-actions{justify-content:flex-end}.sheet-management .score-input{width:150px}
 @media print{.sheet-management{display:none!important}}
+
+  .registration-actions-row td{padding:.35rem .9rem 1rem;border-bottom:1px solid #ffffff2a}
+  .registration-actions-row details{max-width:650px;border:1px solid #ffffff20;border-radius:10px;background:#17141d;padding:.7rem 1rem}
+  .registration-actions-row summary{cursor:pointer;color:#f0a17a;font-weight:700;min-height:32px}
+  .registration-action-form{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap;margin-top:1rem}
+  .registration-action-form label{display:grid;gap:.45rem;flex:1 1 240px;font-size:.85rem;font-weight:700}
+  .registration-action-form input{width:100%;min-height:44px;border:1px solid #625667;border-radius:8px;background:#121019;color:white;padding:.6rem .8rem;font-size:16px}
+  .registration-action-form button{min-height:44px;border:1px solid #b96f4b;border-radius:8px;background:#35232a;color:#f5c6ad;padding:.6rem 1rem;font-weight:700}
+  .registration-action-form button:hover{background:#553039}
+  .registration-action-form button:focus-visible,.registration-actions-row summary:focus-visible{outline:3px solid #fff0c8;outline-offset:3px}
