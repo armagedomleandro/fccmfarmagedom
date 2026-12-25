@@ -164,6 +164,8 @@ CREATE TABLE "weighins" (
 	"source" varchar(16) DEFAULT 'online' NOT NULL
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX "categories_id_event_uq" ON "categories" USING btree ("id","event_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "registration_id_event_uq" ON "registrations" USING btree ("id","event_id");--> statement-breakpoint
 ALTER TABLE "athletes" ADD CONSTRAINT "athletes_organizer_id_organizers_id_fk" FOREIGN KEY ("organizer_id") REFERENCES "public"."organizers"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_log" ADD CONSTRAINT "audit_log_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_log" ADD CONSTRAINT "audit_log_actor_id_users_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -193,7 +195,6 @@ ALTER TABLE "weighins" ADD CONSTRAINT "weighins_operator_id_users_id_fk" FOREIGN
 CREATE INDEX "athletes_organizer_name_idx" ON "athletes" USING btree ("organizer_id","full_name");--> statement-breakpoint
 CREATE INDEX "audit_event_at_idx" ON "audit_log" USING btree ("event_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "categories_event_name_uq" ON "categories" USING btree ("event_id","name");--> statement-breakpoint
-CREATE UNIQUE INDEX "categories_id_event_uq" ON "categories" USING btree ("id","event_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "category_entry_uq" ON "category_entries" USING btree ("registration_id","category_id");--> statement-breakpoint
 CREATE INDEX "category_entries_order_idx" ON "category_entries" USING btree ("category_id","stage_order");--> statement-breakpoint
 CREATE INDEX "event_roles_event_idx" ON "event_roles" USING btree ("event_id");--> statement-breakpoint
@@ -203,7 +204,6 @@ CREATE UNIQUE INDEX "score_entry_judge_uq" ON "judge_scores" USING btree ("entry
 CREATE INDEX "scores_category_state_idx" ON "judge_scores" USING btree ("category_id","state");--> statement-breakpoint
 CREATE UNIQUE INDEX "registration_event_athlete_uq" ON "registrations" USING btree ("event_id","athlete_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "registration_event_bib_uq" ON "registrations" USING btree ("event_id","bib_number");--> statement-breakpoint
-CREATE UNIQUE INDEX "registration_id_event_uq" ON "registrations" USING btree ("id","event_id");--> statement-breakpoint
 CREATE INDEX "registrations_event_state_idx" ON "registrations" USING btree ("event_id","state");--> statement-breakpoint
 CREATE UNIQUE INDEX "sheet_category_version_uq" ON "sheet_versions" USING btree ("category_id","version");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_username_uq" ON "users" USING btree ("username");

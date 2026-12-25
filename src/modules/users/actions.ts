@@ -30,6 +30,31 @@ export async function createTeamUser(eventId: string, form: FormData) {
   revalidatePath(`/eventos/${eventId}/config`);
 }
 
+export async function grantEventRole(eventId: string, form: FormData) {
+  const { user, event, roles } = await requireEvent(eventId);
+  if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");
+  const input = z.object({ userId: z.uuid(), role: z.enum(allowedRoles) }).parse({
+    userId: form.get("userId"), role: form.get("role"),
+  });
+  await database().transaction(async (tx) => {
+    const [target] = await tx.select({ id: users.id }).from(users).where(and(
+      eq(users.id, input.userId), eq(users.organizerId, event.organizerId), eq(users.active, true),
+    )).limit(1);
+    if (!target) throw new Error("Usuário indisponível nesta organização.");
+    const [existing] = await tx.select({ active: eventRoles.active }).from(eventRoles).where(and(
+      eq(eventRoles.eventId, eventId), eq(eventRoles.userId, target.id), eq(eventRoles.role, input.role),
+    )).limit(1);
+    if (existing?.active) return;
+    await tx.insert(eventRoles).values({ eventId, userId: target.id, role: input.role }).onConflictDoUpdate({
+      target: [eventRoles.userId, eventRoles.eventId, eventRoles.role], set: { active: true },
+    });
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "event_role", entityId: target.id,
+      operation: "grant", before: existing ? { role: input.role, active: false } : null,
+      after: { role: input.role, active: true } });
+  });
+  revalidatePath(`/eventos/${eventId}/config`);
+}
+
 export async function revokeEventRole(eventId: string, userId: string, role: typeof allowedRoles[number]) {
   const { user, roles } = await requireEvent(eventId);
   if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");

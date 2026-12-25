@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { database } from "@/db/client";
 import { categories, eventRoles, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { archiveCategory, createCategory, updateEvent } from "@/modules/events/actions";
-import { createTeamUser, revokeEventRole } from "@/modules/users/actions";
+import { createTeamUser, grantEventRole, revokeEventRole } from "@/modules/users/actions";
 
 function localValue(date: Date | null) {
   if (!date) return "";
@@ -21,6 +21,9 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
   const team = await db.select({ userId: users.id, name: users.displayName, username: users.username,
     role: eventRoles.role, active: eventRoles.active }).from(eventRoles)
     .innerJoin(users, eq(users.id, eventRoles.userId)).where(eq(eventRoles.eventId, eventId)).orderBy(users.displayName);
+  const organizationUsers = await db.select({ id: users.id, name: users.displayName, username: users.username })
+    .from(users).where(and(eq(users.organizerId, event.organizerId), eq(users.active, true)))
+    .orderBy(users.displayName);
   return <><p className="eyebrow">Configurações</p><h1>Evento e categorias</h1><p className="muted">Os horários são informados no fuso de Fortaleza. Sem prazo cadastrado, a inscrição e a pesagem ficam fechadas.</p>
     <section className="panel"><h2>Dados do evento</h2><form action={updateEvent.bind(null, eventId)} className="data-form">
       <label>Nome<input name="name" required defaultValue={event.name} /></label>
@@ -40,7 +43,12 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>
         {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{member.active ? "Ativo" : "Revogado"}</td>
           <td>{member.active && <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}><button className="text-button">Revogar</button></form>}</td></tr>)}</tbody></table></div>
-      <h3>Adicionar usuário</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
+      <h3>Dar acesso a alguém já cadastrado</h3><form action={grantEventRole.bind(null, eventId)} className="data-form">
+        <label>Usuário<select name="userId" required><option value="">Selecione</option>{organizationUsers.map((person) =>
+          <option key={person.id} value={person.id}>{person.name} — {person.username}</option>)}</select></label>
+        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
+        <button>Dar acesso ao evento</button></form>
+      <h3>Cadastrar novo usuário</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
         <label>Nome<input name="displayName" required minLength={3} /></label>
         <label>E-mail<input name="username" type="email" required /></label>
         <label>Senha inicial (mínimo 15 caracteres)<input name="password" type="password" minLength={15} required autoComplete="new-password" /></label>
