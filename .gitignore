@@ -3,6 +3,9 @@ reference/
 node_modules/
 .env*
 !.env.example
+.admin-inicial.txt
+preview/*.webm
+preview/video-poster-*.png
 .next/
 *.tsbuildinfo
 data/
