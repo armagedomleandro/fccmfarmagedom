@@ -8,8 +8,8 @@ const email = "pauloaraujodeveloper@gmail.com";
 const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
 const pepper = process.env.AUTH_PEPPER;
 const url = process.env.DATABASE_DIRECT_URL;
-if (!url || !pepper || pepper.length < 32 || !password || password.length < 15 || password.length > 256) {
-  throw new Error("Defina DATABASE_DIRECT_URL, AUTH_PEPPER e BOOTSTRAP_ADMIN_PASSWORD (15 a 256 caracteres).");
+if (!url || !pepper || pepper.length < 32 || !password || password.length < 6 || password.length > 256) {
+  throw new Error("Defina DATABASE_DIRECT_URL, AUTH_PEPPER e BOOTSTRAP_ADMIN_PASSWORD (6 a 256 caracteres).");
 }
 
 const client = new pg.Client({ connectionString: url });

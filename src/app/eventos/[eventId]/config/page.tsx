@@ -51,7 +51,7 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
       <h3>Cadastrar novo usuário</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
         <label>Nome<input name="displayName" required minLength={3} /></label>
         <label>E-mail<input name="username" type="email" required /></label>
-        <label>Senha inicial (mínimo 15 caracteres)<input name="password" type="password" minLength={15} required autoComplete="new-password" /></label>
+        <label>Senha inicial (mínimo 6 caracteres)<input name="password" type="password" minLength={6} required autoComplete="new-password" /></label>
         <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
         <button>Adicionar à equipe</button></form></section></>;
 }

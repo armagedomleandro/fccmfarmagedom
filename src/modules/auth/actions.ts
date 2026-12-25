@@ -52,8 +52,8 @@ export async function changePassword(_: PasswordState, form: FormData): Promise<
   const current = String(form.get("currentPassword") ?? "");
   const next = String(form.get("newPassword") ?? "");
   const confirm = String(form.get("confirmPassword") ?? "");
-  if (!current || next.length < 15 || next.length > 256 || next !== confirm || next === current) {
-    return { error: "Confira a senha atual e a nova senha (15 a 256 caracteres)." };
+  if (!current || next.length < 6 || next.length > 256 || next !== confirm || next === current) {
+    return { error: "Confira a senha atual e a nova senha (6 a 256 caracteres)." };
   }
   const pepper = process.env.AUTH_PEPPER;
   if (!pepper || pepper.length < 32) throw new Error("AUTH_PEPPER não configurado.");

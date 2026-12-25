@@ -14,7 +14,7 @@ export async function createTeamUser(eventId: string, form: FormData) {
   const { user, event, roles } = await requireEvent(eventId);
   if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");
   const input = z.object({ username: z.email().max(120).transform((s) => s.toLowerCase()),
-    displayName: z.string().trim().min(3).max(120), password: z.string().min(15).max(256),
+    displayName: z.string().trim().min(3).max(120), password: z.string().min(6).max(256),
     role: z.enum(allowedRoles) }).parse({ username: form.get("username"), displayName: form.get("displayName"),
     password: form.get("password"), role: form.get("role") });
   const pepper = process.env.AUTH_PEPPER;

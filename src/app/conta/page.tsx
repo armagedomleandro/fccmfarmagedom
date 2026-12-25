@@ -10,8 +10,8 @@ export default async function AccountPage() {
       <div className="topbar-user"><span>{user.displayName}</span><form action={logout}><button className="text-button">Sair</button></form></div></header>
     <div className="content"><p className="eyebrow">Minha conta</p><h1>Alterar senha</h1>
       <section className="panel"><p className="muted">{user.mustChangePassword
-        ? "Para continuar, troque a senha temporária por uma senha de pelo menos 15 caracteres."
-        : "Escolha uma nova senha de pelo menos 15 caracteres."} Após a alteração, todas as sessões serão encerradas. Entre novamente com a nova senha.</p><PasswordForm /></section>
+        ? "Para continuar, troque a senha temporária por uma senha de pelo menos 6 caracteres."
+        : "Escolha uma nova senha de pelo menos 6 caracteres."} Após a alteração, todas as sessões serão encerradas. Entre novamente com a nova senha.</p><PasswordForm /></section>
     </div>
   </main>;
 }
