@@ -69,12 +69,19 @@ export default async function AthletesPage({ params, searchParams }: {
       {pending.map((request) => <div className="registration-request" key={request.id}>
         <h3>{enrolled.find((item) => item.id === request.registrationId)?.fullName ?? "Atleta"}</h3>
         <p>Solicitado em {dateTime(request.requestedAt)} via {request.channel}. {request.withinSevenDays ? "Dentro de 7 dias da inscrição." : "Após 7 dias da inscrição; analisar os direitos aplicáveis."}</p>
+        <p><Link className="text-button" href={`/eventos/${eventId}/atletas/${request.registrationId}/cancelamento/${request.id}`}>Abrir comprovante do pedido</Link></p>
         {request.reason && <p>Observação: {request.reason}</p>}
         <form action={processCancellation.bind(null, eventId, request.id)} className="registration-action-form">
           <label>Providência tomada<input name="resolution" required minLength={10} maxLength={500} placeholder="Ex.: inscrição retirada; restituição encaminhada à organização" /></label>
           <button>Efetivar cancelamento</button></form>
       </div>)}
       {!pending.length && <p className="muted">Nenhum pedido pendente entre os atletas exibidos.</p>}
+      {requests.some((item) => item.status === "processed") && <details><summary>Pedidos processados</summary>
+        {requests.filter((item) => item.status === "processed").map((item) =>
+          <p key={item.id}><Link className="text-button" href={`/eventos/${eventId}/atletas/${item.registrationId}/cancelamento/${item.id}`}>
+            {enrolled.find((a) => a.id === item.registrationId)?.fullName ?? "Atleta"} — {dateTime(item.requestedAt)}
+          </Link></p>)}
+      </details>}
     </section>}
     <section className="panel"><h2>Cadastro geral <small>({allAthletes.length}{allAthletes.length === 100 ? "+" : ""})</small></h2>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>Nascimento</th></tr></thead><tbody>

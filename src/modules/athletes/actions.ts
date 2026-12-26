@@ -2,6 +2,7 @@
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { database } from "@/db/client";
 import { athletes, auditLog, cancellationRequests, categories, categoryEntries, guardianConsents, registrations } from "@/db/schema";
@@ -152,7 +153,7 @@ export async function requestCancellation(eventId: string, registrationId: strin
     channel: z.enum(["presencial", "telefone", "email", "online", "outro"]),
     reason: z.string().trim().max(500),
   }).parse({ channel: form.get("channel"), reason: String(form.get("reason") ?? "") });
-  await database().transaction(async (tx) => {
+  const requestId = await database().transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM registrations WHERE id = ${id} AND event_id = ${eventId} FOR UPDATE`);
     const [registration] = await tx.select({ createdAt: registrations.createdAt, state: registrations.state })
       .from(registrations).where(and(eq(registrations.id, id), eq(registrations.eventId, eventId))).limit(1);
@@ -168,8 +169,10 @@ export async function requestCancellation(eventId: string, registrationId: strin
     await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "cancellation_request", entityId: request.id,
       operation: "request", after: { registrationId: id, channel: input.channel, withinSevenDays,
         registrationState: registration.state }, reason: input.reason || null });
+    return request.id;
   });
   revalidatePath(`/eventos/${eventId}/atletas`);
+  redirect(`/eventos/${eventId}/atletas/${id}/cancelamento/${requestId}`);
 }
 
 export async function processCancellation(eventId: string, requestId: string, form: FormData) {
