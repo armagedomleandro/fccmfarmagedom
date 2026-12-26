@@ -49,7 +49,7 @@ export default async function AthletesPage({ params, searchParams }: {
               <p className="muted">Inscrição registrada em {dateTime(item.createdAt)}. A política do evento aceita pedidos em até 7 dias. Pedidos posteriores também podem ser protocolados para análise.</p>
               {!pendingByRegistration.has(item.id) && <form action={requestCancellation.bind(null, eventId, item.id)} className="registration-action-form">
                 <label>Canal do pedido<select name="channel" required defaultValue=""><option value="" disabled>Selecione</option><option value="presencial">Presencial</option><option value="telefone">Telefone</option><option value="email">E-mail</option><option value="online">Online</option><option value="outro">Outro</option></select></label>
-                <label>Motivo informado pelo atleta<input name="reason" required minLength={10} maxLength={500} /></label>
+                <label>Observação do atleta (opcional)<input name="reason" maxLength={500} placeholder="Não é necessário justificar a desistência" /></label>
                 <button className="text-button">Protocolar pedido de cancelamento</button></form>}
               {event.status !== "closed" && <>
                 {item.state === "confirmed" && <form action={updateTrainer.bind(null, eventId, item.id)} className="registration-action-form">
@@ -69,7 +69,7 @@ export default async function AthletesPage({ params, searchParams }: {
       {pending.map((request) => <div className="registration-request" key={request.id}>
         <h3>{enrolled.find((item) => item.id === request.registrationId)?.fullName ?? "Atleta"}</h3>
         <p>Solicitado em {dateTime(request.requestedAt)} via {request.channel}. {request.withinSevenDays ? "Dentro de 7 dias da inscrição." : "Após 7 dias da inscrição; analisar os direitos aplicáveis."}</p>
-        <p>Motivo: {request.reason}</p>
+        {request.reason && <p>Observação: {request.reason}</p>}
         <form action={processCancellation.bind(null, eventId, request.id)} className="registration-action-form">
           <label>Providência tomada<input name="resolution" required minLength={10} maxLength={500} placeholder="Ex.: inscrição retirada; restituição encaminhada à organização" /></label>
           <button>Efetivar cancelamento</button></form>

@@ -150,8 +150,8 @@ export async function requestCancellation(eventId: string, registrationId: strin
   const id = uuid.parse(registrationId);
   const input = z.object({
     channel: z.enum(["presencial", "telefone", "email", "online", "outro"]),
-    reason: z.string().trim().min(10).max(500),
-  }).parse({ channel: form.get("channel"), reason: form.get("reason") });
+    reason: z.string().trim().max(500),
+  }).parse({ channel: form.get("channel"), reason: String(form.get("reason") ?? "") });
   await database().transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM registrations WHERE id = ${id} AND event_id = ${eventId} FOR UPDATE`);
     const [registration] = await tx.select({ createdAt: registrations.createdAt, state: registrations.state })
@@ -167,7 +167,7 @@ export async function requestCancellation(eventId: string, registrationId: strin
       .returning({ id: cancellationRequests.id });
     await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "cancellation_request", entityId: request.id,
       operation: "request", after: { registrationId: id, channel: input.channel, withinSevenDays,
-        registrationState: registration.state }, reason: input.reason });
+        registrationState: registration.state }, reason: input.reason || null });
   });
   revalidatePath(`/eventos/${eventId}/atletas`);
 }
