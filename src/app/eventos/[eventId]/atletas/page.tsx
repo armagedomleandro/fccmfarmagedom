@@ -1,5 +1,6 @@
 import { and, eq, ilike } from "drizzle-orm";
 import { Fragment } from "react";
+import Link from "next/link";
 import { database } from "@/db/client";
 import { athletes, categories, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
@@ -27,6 +28,7 @@ export default async function AthletesPage({ params, searchParams }: {
   const canEdit = roles.includes("admin") || roles.includes("credentialing");
   return <><p className="eyebrow">Atletas</p><h1>Inscritos e cadastro geral</h1>
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Buscar atleta pelo nome" aria-label="Buscar atleta pelo nome" /><button>Buscar</button></form>
+    <p><Link className="text-button" href={`/api/eventos/${eventId}/inscritos`}>Exportar inscrições em CSV →</Link></p>
     <section className="panel"><h2>Inscritos neste evento <small>({enrolled.length})</small></h2>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
         <tbody>{enrolled.map((item) => <Fragment key={item.id}><tr><td>{item.bib ?? "-"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "-"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>
