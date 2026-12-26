@@ -11,13 +11,14 @@ export default async function EventLayout({ children, params }: Readonly<{ child
     { name: "Início", href: "inicio", show: true },
     { name: "Atletas", href: "atletas", show: admin || roles.includes("credentialing") || roles.includes("weighin") },
     { name: "Pesagem", href: "pesagem", show: admin || roles.includes("weighin") },
+    { name: "Fotógrafo", href: "fotografo", show: admin || roles.includes("photographer") },
     { name: "Súmulas", href: "sumulas", show: admin || coordinator || roles.includes("judge") },
     { name: "Julgamento", href: "julgamento", show: admin || coordinator || roles.includes("judge") },
     { name: "Configurações", href: "config", show: admin },
   ];
   return <main className="app-shell"><header className="topbar"><Link href="/eventos" className="back-link">← Meus eventos</Link><span className="event-context">{event.name} · {formatDate(event.startsOn, event.timezone)}</span></header>
     <nav className="event-nav" aria-label="Menu do evento">{nav.filter((item) => item.show).map((item) => <Link key={item.href} href={`/eventos/${eventId}/${item.href}`}>{item.name}</Link>)}
-      {roles.includes("photographer") && <Link href={`/eventos/${eventId}/fotografo`}>Fotógrafo</Link>}<Link href="/conta">Minha conta</Link></nav>
+      <Link href="/conta">Minha conta</Link></nav>
     <div className="content">{children}</div></main>;
 }
 
