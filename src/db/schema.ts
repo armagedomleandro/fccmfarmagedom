@@ -102,6 +102,20 @@ export const categoryEntries = pgTable("category_entries", {
   foreignKey({ columns: [t.registrationId, t.eventId], foreignColumns: [registrations.id, registrations.eventId] }),
   foreignKey({ columns: [t.categoryId, t.eventId], foreignColumns: [categories.id, categories.eventId] })]);
 
+export const cancellationRequests = pgTable("cancellation_requests", {
+  id: id(), eventId: uuid("event_id").notNull().references(() => events.id),
+  registrationId: uuid("registration_id").notNull().references(() => registrations.id),
+  recordedBy: uuid("recorded_by").notNull().references(() => users.id),
+  requestedAt: createdAt(), channel: varchar("channel", { length: 24 }).notNull(),
+  reason: text("reason").notNull(), withinSevenDays: boolean("within_seven_days").notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("pending"),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  processedBy: uuid("processed_by").references(() => users.id),
+  resolution: text("resolution"),
+}, (t) => [index("cancellation_event_status_idx").on(t.eventId, t.status),
+  uniqueIndex("cancellation_one_pending_uq").on(t.registrationId).where(sql`${t.status} = 'pending'`),
+  check("cancellation_status_valid", sql`${t.status} IN ('pending', 'processed')`)]);
+
 export const weighins = pgTable("weighins", {
   id: id(), registrationId: uuid("registration_id").notNull().references(() => registrations.id),
   operatorId: uuid("operator_id").notNull().references(() => users.id),

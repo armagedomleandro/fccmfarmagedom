@@ -15,6 +15,13 @@
       "when": 1798210851444,
       "tag": "0001_handy_boomer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798312546417,
+      "tag": "0002_uneven_thor_girl",
+      "breakpoints": true
     }
   ]
 }

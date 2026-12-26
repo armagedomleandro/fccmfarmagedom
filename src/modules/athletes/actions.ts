@@ -4,7 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { database } from "@/db/client";
-import { athletes, auditLog, categories, categoryEntries, guardianConsents, registrations } from "@/db/schema";
+import { athletes, auditLog, cancellationRequests, categories, categoryEntries, guardianConsents, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { withinWindow } from "@/lib/dates";
 
@@ -139,6 +139,77 @@ export async function withdrawRegistration(eventId: string, registrationId: stri
     if (!updated) throw new Error("A desistência só pode ser registrada antes da pesagem.");
     await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "registration", entityId: id,
       operation: "withdraw", before: { state: "confirmed" }, after: { state: "withdrawn" }, reason });
+  });
+  revalidatePath(`/eventos/${eventId}/atletas`);
+  revalidatePath(`/eventos/${eventId}/pesagem`);
+  revalidatePath(`/eventos/${eventId}/inicio`);
+}
+
+export async function requestCancellation(eventId: string, registrationId: string, form: FormData) {
+  const { user } = await requireEvent(eventId, ["admin", "credentialing"]);
+  const id = uuid.parse(registrationId);
+  const input = z.object({
+    channel: z.enum(["presencial", "telefone", "email", "online", "outro"]),
+    reason: z.string().trim().min(10).max(500),
+  }).parse({ channel: form.get("channel"), reason: form.get("reason") });
+  await database().transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM registrations WHERE id = ${id} AND event_id = ${eventId} FOR UPDATE`);
+    const [registration] = await tx.select({ createdAt: registrations.createdAt, state: registrations.state })
+      .from(registrations).where(and(eq(registrations.id, id), eq(registrations.eventId, eventId))).limit(1);
+    if (!registration) throw new Error("Inscrição não encontrada neste evento.");
+    const [pending] = await tx.select({ id: cancellationRequests.id }).from(cancellationRequests)
+      .where(and(eq(cancellationRequests.registrationId, id), eq(cancellationRequests.status, "pending"))).limit(1);
+    if (pending) throw new Error("Já existe um pedido de cancelamento pendente para esta inscrição.");
+    const now = new Date();
+    const withinSevenDays = now.getTime() <= registration.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000;
+    const [request] = await tx.insert(cancellationRequests).values({ eventId, registrationId: id,
+      recordedBy: user.id, requestedAt: now, channel: input.channel, reason: input.reason, withinSevenDays })
+      .returning({ id: cancellationRequests.id });
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "cancellation_request", entityId: request.id,
+      operation: "request", after: { registrationId: id, channel: input.channel, withinSevenDays,
+        registrationState: registration.state }, reason: input.reason });
+  });
+  revalidatePath(`/eventos/${eventId}/atletas`);
+}
+
+export async function processCancellation(eventId: string, requestId: string, form: FormData) {
+  const { user, event } = await requireEvent(eventId, ["admin"]);
+  const id = uuid.parse(requestId);
+  const resolution = z.string().trim().min(10).max(500).parse(String(form.get("resolution") ?? ""));
+  await database().transaction(async (tx) => {
+    const [request] = await tx.select({ registrationId: cancellationRequests.registrationId })
+      .from(cancellationRequests).where(and(eq(cancellationRequests.id, id), eq(cancellationRequests.eventId, eventId),
+        eq(cancellationRequests.status, "pending"))).limit(1);
+    if (!request) throw new Error("Pedido pendente não encontrado.");
+    const assigned = await tx.select({ id: categories.id }).from(categoryEntries)
+      .innerJoin(categories, eq(categories.id, categoryEntries.categoryId))
+      .where(and(eq(categoryEntries.eventId, eventId), eq(categoryEntries.registrationId, request.registrationId)))
+      .orderBy(categories.id);
+    if (!assigned.length) throw new Error("Categorias da inscrição não encontradas.");
+    for (const category of assigned) {
+      await tx.execute(sql`SELECT id FROM categories WHERE id = ${category.id} AND event_id = ${eventId} FOR UPDATE`);
+    }
+    const current = await tx.select({ state: categories.state }).from(categories)
+      .where(and(eq(categories.eventId, eventId), inArray(categories.id, assigned.map((item) => item.id))));
+    if (event.status === "closed" || current.length !== assigned.length || current.some((item) => item.state !== "open")) {
+      throw new Error("Reabra o evento e todas as categorias antes de efetivar o cancelamento. O pedido permanece registrado.");
+    }
+    const [registration] = await tx.select({ state: registrations.state, weighinState: registrations.weighinState })
+      .from(registrations).where(and(eq(registrations.id, request.registrationId), eq(registrations.eventId, eventId))).limit(1);
+    if (!registration || registration.weighinState !== "pending" || !["confirmed", "withdrawn"].includes(registration.state)) {
+      throw new Error("Inscrição já passou pela pesagem ou está em outro estado. O pedido permanece registrado para análise.");
+    }
+    if (registration.state === "confirmed") {
+      await tx.update(registrations).set({ state: "withdrawn", version: sql`${registrations.version} + 1` })
+        .where(and(eq(registrations.id, request.registrationId), eq(registrations.eventId, eventId)));
+    }
+    const [processed] = await tx.update(cancellationRequests).set({ status: "processed", processedAt: new Date(),
+      processedBy: user.id, resolution }).where(and(eq(cancellationRequests.id, id), eq(cancellationRequests.status, "pending")))
+      .returning({ id: cancellationRequests.id });
+    if (!processed) throw new Error("Pedido já processado. Atualize a página.");
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "cancellation_request", entityId: id,
+      operation: "process", before: { registrationState: registration.state },
+      after: { registrationState: "withdrawn", resolution }, reason: resolution });
   });
   revalidatePath(`/eventos/${eventId}/atletas`);
   revalidatePath(`/eventos/${eventId}/pesagem`);

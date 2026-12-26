@@ -99,3 +99,35 @@
   .schedule-grid span{color:#f0a17a;font-weight:700;margin:.35rem 0}
   .schedule-grid p{color:#c8bdc8;line-height:1.45;margin:0;overflow-wrap:anywhere}
   @media(max-width:700px){.schedule-grid{grid-template-columns:1fr}}
+
+.registration-action-form select{width:100%;min-height:44px;border:1px solid #625667;border-radius:8px;background:#121019;color:white;padding:.6rem .8rem;font-size:16px}
+.registration-request{border-top:1px solid #ffffff20;padding:1.2rem 0;overflow-wrap:anywhere}
+.registration-request h3{margin-bottom:.4rem}
+.registration-request p{color:#c8bdc8;line-height:1.45}
+.registration-paper{width:min(100%,210mm);min-height:297mm;margin:auto;background:white;color:#181818;padding:16mm;box-shadow:0 10px 45px #0006;font:11pt/1.4 Arial,sans-serif;overflow-wrap:anywhere}
+.registration-paper-heading{display:flex;align-items:center;gap:12mm;border-bottom:2px solid #333;padding-bottom:7mm}
+.registration-paper-heading img{width:38mm;max-height:25mm;object-fit:contain}
+.registration-paper-heading p{font-weight:700;font-size:10pt;letter-spacing:.08em;margin:0}
+.registration-paper-heading h1{font-size:17pt;letter-spacing:0;margin:.2rem 0 0}
+.registration-paper h2{font-size:12pt;letter-spacing:0;margin:7mm 0 3mm}
+.registration-paper-meta{font-size:9pt;border-bottom:1px solid #bbb;padding:4mm 0}
+.registration-paper-meta p{margin:.1rem 0}
+.registration-paper-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm 7mm}
+.registration-paper-grid p{border-bottom:1px solid #ddd;padding:2mm 0;margin:0}
+.registration-paper-policy{margin:7mm 0;padding:4mm 5mm;border:1px solid #555}
+.registration-paper-policy h2{margin:0 0 2mm}
+.registration-paper-policy p{font-size:9pt;line-height:1.35;margin:0 0 3mm}
+.registration-paper-policy p:last-child{margin-bottom:0}
+.registration-paper-declaration{margin:8mm 0}
+.registration-signatures{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin:17mm 0 10mm}
+.registration-signatures p{border-top:1px solid #222;text-align:center;padding-top:2mm;font-size:9pt}
+.registration-paper footer{color:#555;font-size:8pt;margin-top:10mm}
+@media(max-width:700px){.registration-paper{width:100%;min-height:0;padding:7mm;font-size:9pt}.registration-paper-grid{grid-template-columns:1fr}.registration-paper-heading img{width:25mm}.registration-paper-heading h1{font-size:13pt}.registration-signatures{gap:3mm}}
+@media print{
+  .registration-print-actions{display:none!important}
+  .registration-paper{width:210mm;min-height:297mm;padding:16mm;box-shadow:none;margin:0;break-after:page;font-size:11pt}
+  .registration-paper-grid{grid-template-columns:1fr 1fr}
+  .registration-paper-heading img{width:38mm}
+  .registration-paper-heading h1{font-size:17pt}
+  .registration-signatures{gap:8mm}
+}
