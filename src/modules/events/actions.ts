@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { database } from "@/db/client";
-import { auditLog, categories, events } from "@/db/schema";
+import { auditLog, categories, events, registrations } from "@/db/schema";
 import { requireEvent, requireUser } from "@/lib/access";
 
 const eventInput = z.object({
@@ -48,6 +48,12 @@ export async function updateEvent(eventId: string, form: FormData) {
   const closes = localDateTime(form.get("registrationClosesAt"));
   const weighinOpens = localDateTime(form.get("weighinOpensAt"));
   const weighinCloses = localDateTime(form.get("weighinClosesAt"));
+  const bibStartRaw = String(form.get("reservedBibStart") ?? "").trim();
+  const bibEndRaw = String(form.get("reservedBibEnd") ?? "").trim();
+  if (Boolean(bibStartRaw) !== Boolean(bibEndRaw)) throw new Error("Informe o início e o fim dos números de contingência.");
+  const bibStart = bibStartRaw ? z.coerce.number().int().min(1).max(99999).parse(bibStartRaw) : null;
+  const bibEnd = bibEndRaw ? z.coerce.number().int().min(1).max(99999).parse(bibEndRaw) : null;
+  if (bibStart !== null && bibEnd !== null && bibStart > bibEnd) throw new Error("Intervalo de contingência inválido.");
   if ((opens && closes && opens >= closes) || (weighinOpens && weighinCloses && weighinOpens >= weighinCloses)) {
     throw new Error("O início precisa ser anterior ao encerramento.");
   }
@@ -56,8 +62,15 @@ export async function updateEvent(eventId: string, form: FormData) {
   }
   const after = { name: input.name, startsOn: input.startsOn || null, venue: input.venue || null,
     status: input.status, registrationOpensAt: opens, registrationClosesAt: closes,
-    weighinOpensAt: weighinOpens, weighinClosesAt: weighinCloses };
+    weighinOpensAt: weighinOpens, weighinClosesAt: weighinCloses,
+    reservedBibStart: bibStart, reservedBibEnd: bibEnd };
   await database().transaction(async (tx) => {
+    if (bibStart !== null && bibEnd !== null) {
+      const [collision] = await tx.select({ id: registrations.id }).from(registrations)
+        .where(and(eq(registrations.eventId, eventId), gte(registrations.bibNumber, bibStart),
+          lte(registrations.bibNumber, bibEnd))).limit(1);
+      if (collision) throw new Error("O intervalo reservado já contém número atribuído. Escolha outro.");
+    }
     await tx.update(events).set(after).where(eq(events.id, eventId));
     await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "event", entityId: eventId,
       operation: "update", before: { name: event.name, status: event.status }, after });

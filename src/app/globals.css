@@ -131,3 +131,16 @@
   .registration-paper-heading h1{font-size:17pt}
   .registration-signatures{gap:8mm}
 }
+.contingency-paper{background:#fff;color:#111;max-width:297mm;margin:auto;padding:12mm;box-shadow:0 10px 45px #0006;font:10pt/1.35 Arial,sans-serif;overflow-wrap:anywhere}
+.contingency-paper h1{font-size:18pt;letter-spacing:0}
+.contingency-paper p{margin:.6rem 0}
+.contingency-paper table{border-collapse:collapse;width:100%;font-size:9pt}
+.contingency-paper th,.contingency-paper td{border:1px solid #333;text-align:left;padding:3mm;vertical-align:top}
+.contingency-paper th{background:#eee}
+.contingency-paper tr{break-inside:avoid}
+.contingency-paper thead{display:table-header-group}
+.contingency-paper footer{font-size:8pt;color:#555;margin-top:5mm}
+@media print{
+  @page contingency{size:A4 landscape;margin:0}
+  .contingency-paper{page:contingency;max-width:none;width:297mm;box-shadow:none;margin:0;padding:12mm;break-after:page}
+}

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { database } from "@/db/client";
-import { athletes, auditLog, categories, categoryEntries, judgeScores, registrations, sheetVersions } from "@/db/schema";
+import { athletes, auditLog, categories, categoryEntries, eventRoles, judgeScores, registrations, sheetVersions, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { canonicalJson } from "@/lib/canonical-json";
 
@@ -49,6 +49,17 @@ export async function closeSheet(eventId: string, categoryId: string, form: Form
     const submittedScores = await tx.select({ entryId: judgeScores.entryId, judgeId: judgeScores.judgeUserId,
       score: judgeScores.score, version: judgeScores.version }).from(judgeScores)
       .where(and(eq(judgeScores.eventId, eventId), eq(judgeScores.categoryId, categoryId), eq(judgeScores.state, "submitted")));
+    const judges = await tx.select({ id: eventRoles.userId }).from(eventRoles)
+      .innerJoin(users, eq(users.id, eventRoles.userId))
+      .where(and(eq(eventRoles.eventId, eventId), eq(eventRoles.role, "judge"),
+        eq(eventRoles.active, true), eq(users.active, true)));
+    if (judges.length !== 5) throw new Error("Designe exatamente cinco juízes ativos antes de fechar a súmula.");
+    const judgeIds = new Set(judges.map((judge) => judge.id));
+    if (entries.some((entry) => new Set(submittedScores.filter((score) =>
+      score.entryId === entry.entryId && judgeIds.has(score.judgeId) && score.score !== null)
+      .map((score) => score.judgeId)).size !== 5)) {
+      throw new Error("Todos os cinco juízes precisam enviar pontuação para cada atleta apto.");
+    }
     const [latest] = await tx.select({ version: sheetVersions.version }).from(sheetVersions)
       .where(and(eq(sheetVersions.eventId, eventId), eq(sheetVersions.categoryId, categoryId)))
       .orderBy(desc(sheetVersions.version)).limit(1);

@@ -114,6 +114,29 @@ export async function updateTrainer(eventId: string, registrationId: string, for
   revalidatePath(`/eventos/${eventId}/sumulas`);
 }
 
+export async function confirmSignedRegistration(eventId: string, registrationId: string, form: FormData) {
+  const { user, event } = await requireEvent(eventId, ["admin", "credentialing"]);
+  if (event.status === "closed") throw new Error("Evento encerrado para conferência de fichas.");
+  const id = uuid.parse(registrationId);
+  const reference = z.string().trim().min(3).max(160).parse(String(form.get("reference") ?? ""));
+  await database().transaction(async (tx) => {
+    const [record] = await tx.select({ state: registrations.state, signedAt: registrations.signedAt })
+      .from(registrations).where(and(eq(registrations.id, id), eq(registrations.eventId, eventId))).limit(1);
+    if (!record || record.state !== "confirmed") throw new Error("Inscrição confirmada não encontrada.");
+    if (record.signedAt) throw new Error("Esta ficha já foi conferida.");
+    const [updated] = await tx.update(registrations).set({ signedAt: new Date(),
+      signedBy: user.id, signedReference: reference, version: sql`${registrations.version} + 1` })
+      .where(and(eq(registrations.id, id), eq(registrations.eventId, eventId),
+        eq(registrations.state, "confirmed"), sql`${registrations.signedAt} IS NULL`))
+      .returning({ signedAt: registrations.signedAt });
+    if (!updated) throw new Error("Ficha já conferida por outro operador. Atualize a página.");
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "registration", entityId: id,
+      operation: "confirm_signed_form", after: { signedAt: updated.signedAt, reference } });
+  });
+  revalidatePath(`/eventos/${eventId}/atletas`);
+  revalidatePath(`/eventos/${eventId}/pesagem`);
+}
+
 export async function withdrawRegistration(eventId: string, registrationId: string, form: FormData) {
   const { user, event } = await requireEvent(eventId, ["admin", "credentialing"]);
   if (event.status === "closed") throw new Error("Evento encerrado para alterações.");

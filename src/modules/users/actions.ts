@@ -1,11 +1,11 @@
 "use server";
 
 import { hash } from "@node-rs/argon2";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { database } from "@/db/client";
-import { auditLog, eventRoles, users } from "@/db/schema";
+import { auditLog, eventRoles, sessions, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 
 const allowedRoles = ["admin", "credentialing", "weighin", "judge", "photographer", "coordination"] as const;
@@ -66,6 +66,30 @@ export async function revokeEventRole(eventId: string, userId: string, role: typ
       .returning({ userId: eventRoles.userId });
     if (changed) await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "event_role", entityId: userId,
       operation: "revoke", before: { role, active: true }, after: { role, active: false } });
+  });
+  revalidatePath(`/eventos/${eventId}/config`);
+}
+
+export async function resetTeamPassword(eventId: string, targetId: string, form: FormData) {
+  const { user, event, roles } = await requireEvent(eventId, ["admin"]);
+  if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");
+  if (targetId === user.id) throw new Error("Altere sua própria senha em Minha conta.");
+  const password = z.string().min(6).max(256).parse(form.get("password"));
+  const reason = z.string().trim().min(10).max(500).parse(form.get("reason"));
+  const pepper = process.env.AUTH_PEPPER;
+  if (!pepper || pepper.length < 32) throw new Error("AUTH_PEPPER não configurado.");
+  const passwordHash = await hash(password + pepper);
+  await database().transaction(async (tx) => {
+    const [target] = await tx.select({ id: users.id, username: users.username, isDeveloper: users.isDeveloper })
+      .from(users).innerJoin(eventRoles, eq(eventRoles.userId, users.id))
+      .where(and(eq(users.id, targetId), eq(users.organizerId, event.organizerId),
+        eq(eventRoles.eventId, eventId), eq(eventRoles.active, true), eq(users.active, true))).limit(1);
+    if (!target || target.isDeveloper) throw new Error("Usuário da equipe não disponível para redefinição.");
+    await tx.update(users).set({ passwordHash, mustChangePassword: true, failedAttempts: 0, lockedUntil: null })
+      .where(eq(users.id, target.id));
+    await tx.update(sessions).set({ revokedAt: new Date() }).where(and(eq(sessions.userId, target.id), isNull(sessions.revokedAt)));
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "user", entityId: target.id,
+      operation: "reset_password", after: { username: target.username, mustChangePassword: true }, reason });
   });
   revalidatePath(`/eventos/${eventId}/config`);
 }

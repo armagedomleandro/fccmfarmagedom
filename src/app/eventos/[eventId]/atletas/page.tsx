@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { database } from "@/db/client";
 import { athletes, cancellationRequests, categories, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
-import { createAthlete, processCancellation, registerAthlete, reinstateRegistration, requestCancellation, updateTrainer, withdrawRegistration } from "@/modules/athletes/actions";
+import { confirmSignedRegistration, createAthlete, processCancellation, registerAthlete, reinstateRegistration, requestCancellation, updateTrainer, withdrawRegistration } from "@/modules/athletes/actions";
 
 export default async function AthletesPage({ params, searchParams }: {
   params: Promise<{ eventId: string }>;
@@ -19,7 +19,7 @@ export default async function AthletesPage({ params, searchParams }: {
     .orderBy(athletes.fullName).limit(100);
   const enrolled = await db.select({ id: registrations.id, fullName: athletes.fullName,
     trainerName: registrations.trainerName, state: registrations.state, weighin: registrations.weighinState,
-    bib: registrations.bibNumber, createdAt: registrations.createdAt })
+    bib: registrations.bibNumber, createdAt: registrations.createdAt, signedAt: registrations.signedAt })
     .from(registrations).innerJoin(athletes, eq(athletes.id, registrations.athleteId))
     .where(and(eq(registrations.eventId, eventId), q ? ilike(athletes.fullName, `%${q.slice(0, 80)}%`) : undefined))
     .orderBy(athletes.fullName).limit(200);
@@ -40,13 +40,16 @@ export default async function AthletesPage({ params, searchParams }: {
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Buscar atleta pelo nome" aria-label="Buscar atleta pelo nome" /><button>Buscar</button></form>
     <p><Link className="text-button" href={`/api/eventos/${eventId}/inscritos`}>Exportar inscrições em CSV ↗</Link></p>
     <section className="panel"><h2>Inscritos neste evento <small>({enrolled.length})</small></h2>
-      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
-        <tbody>{enrolled.map((item) => <Fragment key={item.id}><tr><td>{item.bib ?? "-"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "-"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>
-          <tr className="registration-actions-row"><td colSpan={5}>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Ficha assinada</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
+        <tbody>{enrolled.map((item) => <Fragment key={item.id}><tr><td>{item.bib ?? "-"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "-"}</td><td>{item.signedAt ? "Conferida" : "Pendente"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>
+          <tr className="registration-actions-row"><td colSpan={6}>
             <Link className="text-button" href={`/eventos/${eventId}/atletas/${item.id}/ficha`}>Imprimir ficha para assinatura</Link>
             {pendingByRegistration.has(item.id) && <p className="muted">Pedido de cancelamento protocolado; aguarda processamento.</p>}
             {canEdit && <details><summary>Gerenciar inscrição de {item.fullName}</summary>
               <p className="muted">Inscrição registrada em {dateTime(item.createdAt)}. A política do evento aceita pedidos em até 7 dias. Pedidos posteriores também podem ser protocolados para análise.</p>
+              {item.state === "confirmed" && !item.signedAt && event.status !== "closed" && <form action={confirmSignedRegistration.bind(null, eventId, item.id)} className="registration-action-form">
+                <label>Referência da ficha assinada<input name="reference" required minLength={3} maxLength={160} placeholder="Ex.: pasta do evento, ficha nº 12" /></label>
+                <button>Confirmar ficha assinada</button></form>}
               {!pendingByRegistration.has(item.id) && <form action={requestCancellation.bind(null, eventId, item.id)} className="registration-action-form">
                 <label>Canal do pedido<select name="channel" required defaultValue=""><option value="" disabled>Selecione</option><option value="presencial">Presencial</option><option value="telefone">Telefone</option><option value="email">E-mail</option><option value="online">Online</option><option value="outro">Outro</option></select></label>
                 <label>Observação do atleta (opcional)<input name="reason" maxLength={500} placeholder="Não é necessário justificar a desistência" /></label>

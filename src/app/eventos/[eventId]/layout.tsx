@@ -8,6 +8,7 @@ export default async function EventLayout({ children, params }: Readonly<{ child
   const admin = roles.includes("admin");
   const coordinator = roles.includes("coordination");
   const nav = [
+    { name: "Contingência", href: "contingencia", show: admin || roles.includes("credentialing") || roles.includes("weighin") },
     { name: "Início", href: "inicio", show: true },
     { name: "Atletas", href: "atletas", show: admin || roles.includes("credentialing") || roles.includes("weighin") },
     { name: "Pesagem", href: "pesagem", show: admin || roles.includes("weighin") },

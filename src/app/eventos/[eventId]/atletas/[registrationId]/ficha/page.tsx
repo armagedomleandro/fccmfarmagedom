@@ -45,6 +45,7 @@ export default async function RegistrationPrintPage({ params }: {
         <p><strong>Inscrição:</strong> {record.registration.id}</p>
         <p><strong>Confirmada em:</strong> {signedAt}</p>
         <p><strong>Situação atual:</strong> {record.registration.state === "withdrawn" ? "Retirada" : "Confirmada"}</p>
+        <p><strong>Conferência da assinatura:</strong> {record.registration.signedAt ? "Registrada pela organização" : "Pendente"}</p>
       </div>
       <h2>Dados do atleta e do evento</h2>
       <div className="registration-paper-grid">

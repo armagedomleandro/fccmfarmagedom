@@ -3,7 +3,7 @@ import { database } from "@/db/client";
 import { categories, eventRoles, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { archiveCategory, createCategory, restoreCategory, updateCategory, updateEvent } from "@/modules/events/actions";
-import { createTeamUser, grantEventRole, revokeEventRole } from "@/modules/users/actions";
+import { createTeamUser, grantEventRole, resetTeamPassword, revokeEventRole } from "@/modules/users/actions";
 
 function localValue(date: Date | null) {
   if (!date) return "";
@@ -19,7 +19,7 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
   const db = database();
   const list = await db.select().from(categories).where(eq(categories.eventId, eventId)).orderBy(categories.division, categories.sortOrder);
   const team = await db.select({ userId: users.id, name: users.displayName, username: users.username,
-    role: eventRoles.role, active: eventRoles.active }).from(eventRoles)
+    role: eventRoles.role, active: eventRoles.active, isDeveloper: users.isDeveloper }).from(eventRoles)
     .innerJoin(users, eq(users.id, eventRoles.userId)).where(eq(eventRoles.eventId, eventId)).orderBy(users.displayName);
   const organizationUsers = await db.select({ id: users.id, name: users.displayName, username: users.username })
     .from(users).where(and(eq(users.organizerId, event.organizerId), eq(users.active, true)))
@@ -34,6 +34,8 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
       <label>Inscrições: fim<input name="registrationClosesAt" type="datetime-local" defaultValue={localValue(event.registrationClosesAt)} /></label>
       <label>Pesagem: início<input name="weighinOpensAt" type="datetime-local" defaultValue={localValue(event.weighinOpensAt)} /></label>
       <label>Pesagem: fim<input name="weighinClosesAt" type="datetime-local" defaultValue={localValue(event.weighinClosesAt)} /></label>
+      <label>Contingência: número inicial<input name="reservedBibStart" type="number" min={1} max={99999} defaultValue={event.reservedBibStart ?? ""} /></label>
+      <label>Contingência: número final<input name="reservedBibEnd" type="number" min={1} max={99999} defaultValue={event.reservedBibEnd ?? ""} /></label>
       <button>Salvar alterações</button></form></section>
     <section className="panel"><h2>Categorias</h2>{list.length ? <div className="category-list">
       {list.map((c) => <article className="category-item" key={c.id}>
@@ -53,6 +55,17 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>
         {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{member.active ? "Ativo" : "Revogado"}</td>
           <td>{member.active && <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}><button className="text-button">Revogar</button></form>}</td></tr>)}</tbody></table></div>
+      <details className="category-edit"><summary>Redefinir senha de alguém da equipe</summary>
+        <p className="muted">A senha temporária encerra as sessões anteriores. No próximo acesso, a pessoa terá de escolher outra senha.</p>
+        {Array.from(new Map(team.filter((member) => member.active && !member.isDeveloper && member.userId !== user.id)
+          .map((member) => [member.userId, member])).values()).map((member) =>
+          <form key={member.userId} action={resetTeamPassword.bind(null, eventId, member.userId)} className="data-form">
+            <p>{member.name} — {member.username}</p>
+            <label>Nova senha temporária<input name="password" type="password" minLength={6} maxLength={256} required autoComplete="new-password" /></label>
+            <label>Motivo da redefinição<input name="reason" minLength={10} maxLength={500} required /></label>
+            <button>Redefinir acesso</button>
+          </form>)}
+      </details>
       <h3>Dar acesso a alguém já cadastrado</h3><form action={grantEventRole.bind(null, eventId)} className="data-form">
         <label>Usuário<select name="userId" required><option value="">Selecione</option>{organizationUsers.map((person) =>
           <option key={person.id} value={person.id}>{person.name} — {person.username}</option>)}</select></label>
