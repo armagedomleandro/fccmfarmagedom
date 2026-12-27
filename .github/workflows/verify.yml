@@ -15,12 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26.15.0'
-      - run: npm install --no-audit --no-fund
-      - uses: actions/upload-artifact@v4
-        with:
-          name: package-lock-resolved
-          path: package-lock.json
-          retention-days: 1
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
