@@ -2929,6 +2929,7 @@ body:has(.login-shell) {
 .login-shell .login-field label {
   margin: 0;
   font-size: 0.94rem;
+  color: var(--color-ink-foreground);
 }
 
 .login-shell .login-form .login-input-wrap {
@@ -2968,6 +2969,14 @@ body:has(.login-shell) {
   box-shadow: none;
   color: var(--color-ink-foreground);
   font-size: 1rem;
+}
+
+.login-shell .login-form .login-input-wrap input::placeholder {
+  color: var(--color-ink-muted);
+}
+
+.login-shell .form-error:empty {
+  display: none;
 }
 
 .login-shell .login-form .password-visibility,
@@ -3191,3 +3200,4 @@ body:has(.login-shell) {
   .login-shell .login-form { gap: 0.25rem; }
   .login-shell .login-card small { display: none; }
 }
+
