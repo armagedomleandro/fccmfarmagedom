@@ -1,6 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { animate } from "animejs";
+import { RiArrowRightLine, RiEyeLine, RiEyeOffLine, RiLock2Line, RiUser3Line } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Field } from "@/components/ui/form";
+import { useAnimeScope, prefersReducedMotion } from "@/components/motion/use-anime-scope";
 import { login, type LoginState } from "@/modules/auth/actions";
 
 const initial: LoginState = { error: "" };
@@ -8,15 +13,36 @@ const initial: LoginState = { error: "" };
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, initial);
   const [visible, setVisible] = useState(false);
-  return <form action={action} className="login-form">
-    <label htmlFor="username">Usuário ou e-mail</label>
-    <div className="login-input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2Z" /></svg>
-      <input id="username" name="username" type="email" autoComplete="username" required placeholder="Digite seu usuário ou e-mail" /></div>
-    <label htmlFor="password">Senha</label>
-    <div className="login-input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M7 10V7a5 5 0 0 1 10 0v3" /></svg>
-      <input id="password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required placeholder="Digite sua senha" />
-      <button className="password-visibility" type="button" aria-label={visible ? "Ocultar senha" : "Mostrar senha"} aria-pressed={visible} onClick={() => setVisible(!visible)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{visible && <path d="M3 3 21 21" />}</svg></button></div>
-    <button className="login-submit" type="submit" disabled={pending}><span>{pending ? "Entrando..." : "Entrar no sistema"}</span><span aria-hidden="true">→</span></button>
-    <p className="form-error" role="alert">{state.error}</p>
+  const { rootRef, scopeRef } = useAnimeScope<HTMLFormElement>((scope) => {
+    scope.add("submit", () => {
+      if (prefersReducedMotion()) return;
+      const button = rootRef.current?.querySelector(".login-submit");
+      if (button) animate(button, { scale: [1, 0.985, 1], duration: 260, ease: "outQuad" });
+    });
+    scope.add("error", () => {
+      if (prefersReducedMotion()) return;
+      const message = rootRef.current?.querySelector(".form-error");
+      if (message) animate(message, { translateX: [0, -5, 5, -3, 0], duration: 290, ease: "outQuad" });
+    });
+  });
+
+  useEffect(() => {
+    if (pending) scopeRef.current?.methods.submit();
+  }, [pending, scopeRef]);
+  useEffect(() => {
+    if (state.error) scopeRef.current?.methods.error();
+  }, [state.error, scopeRef]);
+
+  return <form ref={rootRef} action={action} className="login-form">
+    <Field className="login-field" label="Usuário ou e-mail" name="username" type="email" autoComplete="username" required
+      leadingIcon={RiUser3Line} fieldClassName="login-input-wrap" placeholder="Digite seu usuário ou e-mail" />
+    <Field className="login-field" label="Senha" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required
+      leadingIcon={RiLock2Line} fieldClassName="login-input-wrap" placeholder="Digite sua senha"
+      trailingAddon={<Button variant="ghost" iconOnly leadingIcon={visible ? RiEyeOffLine : RiEyeLine}
+        className="password-visibility" aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+        aria-pressed={visible} onClick={() => setVisible(!visible)} />} />
+    <Button className="login-submit" type="submit" disabled={pending} trailingIcon={RiArrowRightLine}
+      aria-busy={pending || undefined}>{pending ? "Entrando..." : "Entrar no sistema"}</Button>
+    <p className="form-error" role={state.error ? "alert" : undefined}>{state.error}</p>
   </form>;
 }

@@ -1,7 +1,11 @@
 import { and, eq, ilike, or } from "drizzle-orm";
+import { RiCameraLine, RiSearchLine } from "@remixicon/react";
 import { database } from "@/db/client";
 import { athletes, categories, categoryEntries, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
+import { Button } from "@/components/base/buttons/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Field } from "@/components/ui/form";
 
 export default async function PhotographerPage({ params, searchParams }: {
   params: Promise<{ eventId: string }>;
@@ -22,8 +26,56 @@ export default async function PhotographerPage({ params, searchParams }: {
       or(/^\d+$/.test(term) ? eq(registrations.bibNumber, Number(term)) : undefined,
         ilike(athletes.fullName, `%${term}%`))))
     .orderBy(registrations.bibNumber, categories.sortOrder).limit(100) : [];
-  return <><p className="eyebrow">Fotógrafo</p><h1>Encontre o atleta</h1><p className="muted">Busca apenas por número ou nome. Os resultados exibem os dados necessários para identificar o atleta no palco.</p>
-    <form className="search-form"><input name="q" defaultValue={term} placeholder="Número ou nome" aria-label="Número ou nome" /><button>Buscar</button></form>
-    {rows.map((row, i) => <div className="photo-result" key={`${row.bib}-${row.category}-${i}`}><b>#{row.bib}</b><div><strong>{row.name}</strong><span>{row.division} · {row.category}{row.order ? ` · Ordem ${row.order}` : ""}</span></div></div>)}
-    {term && !rows.length && <div className="empty-state">Nenhum atleta apto encontrado.</div>}</>;
+  return (
+    <>
+      <PageHeader
+        eyebrow="Fotógrafo"
+        title="Encontre o atleta"
+        subtitle="Busca apenas por número ou nome. Os resultados exibem os dados necessários para identificar o atleta no palco."
+      />
+      <form className="search-bar mb-4" role="search">
+        <Field
+          name="q"
+          type="search"
+          defaultValue={term}
+          placeholder="Número ou nome"
+          aria-label="Número ou nome"
+          leadingIcon={RiSearchLine}
+        />
+        <Button type="submit" leadingIcon={RiSearchLine} className="h-11 shrink-0 rounded-xl px-4">
+          Buscar
+        </Button>
+      </form>
+      {rows.length > 0 && (
+        <div className="grid gap-2.5 md:grid-cols-2">
+          {rows.map((row, index) => (
+            <div className="photo-result" key={`${row.bib}-${row.category}-${index}`}>
+              <span className="photo-result-bib">#{row.bib ?? "—"}</span>
+              <div className="photo-result-copy">
+                <strong>{row.name}</strong>
+                <span>
+                  {row.division} · {row.category}
+                  {row.order ? ` · Ordem ${row.order}` : ""}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {term && !rows.length && (
+        <div className="empty-state">
+          <RiCameraLine aria-hidden />
+          <strong>Nenhum atleta apto encontrado.</strong>
+          <span>Confira o número ou tente parte do nome. Só aparecem atletas confirmados e aptos na pesagem.</span>
+        </div>
+      )}
+      {!term && (
+        <div className="empty-state">
+          <RiCameraLine aria-hidden />
+          <strong>Digite um número ou nome para localizar o atleta.</strong>
+          <span>Ex.: 12 ou o primeiro nome do atleta.</span>
+        </div>
+      )}
+    </>
+  );
 }

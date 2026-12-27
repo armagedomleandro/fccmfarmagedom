@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import Link from "next/link";
+import { RiArrowLeftLine } from "@remixicon/react";
 import { database } from "@/db/client";
 import { athletes, categories, categoryEntries, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { formatDate } from "@/lib/dates";
+import { ButtonLink } from "@/components/base/buttons/button";
 import { PrintButton } from "@/app/eventos/[eventId]/sumulas/[categoryId]/print-button";
 
 export default async function ContingencyPage({ params }: { params: Promise<{ eventId: string }> }) {
@@ -28,7 +29,19 @@ export default async function ContingencyPage({ params }: { params: Promise<{ ev
   const generated = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short",
     timeZone: event.timezone }).format(new Date());
   return <>
-    <div className="registration-print-actions sheet-actions"><Link href={`/eventos/${eventId}/inicio`} className="back-link">← Voltar ao evento</Link><PrintButton /></div>
+    <div className="registration-print-actions sheet-actions">
+      <ButtonLink
+        href={`/eventos/${eventId}/inicio`}
+        variant="ghost"
+        leadingIcon={RiArrowLeftLine}
+        className="h-11 rounded-xl px-3"
+      >
+        Voltar ao evento
+      </ButtonLink>
+      <div className="sheet-actions-group">
+        <PrintButton />
+      </div>
+    </div>
     <article className="contingency-paper">
       <h1>Controle de contingência — {event.name}</h1>
       <p>Evento: {formatDate(event.startsOn, event.timezone)} · Gerado em: {generated} · Atletas: {roster.size}</p>

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
+import { RiAccountCircleLine, RiArrowLeftLine, RiCalendarLine } from "@remixicon/react";
 import { requireEvent } from "@/lib/access";
 import { formatDate } from "@/lib/dates";
 import { EventNavigation, type NavigationItem } from "@/components/app/event-navigation";
+import { ThemeControl } from "@/components/ui/theme-control";
 
 export default async function EventLayout({ children, params }: Readonly<{ children: React.ReactNode; params: Promise<{ eventId: string }> }>) {
   const { eventId } = await params;
@@ -21,16 +23,38 @@ export default async function EventLayout({ children, params }: Readonly<{ child
   ];
   const logo = event.brand === "armageddon" ? "/assets/armageddon.png" : "/assets/fccmf.png";
 
-  return <main className={`app-shell event-shell brand-${event.brand === "armageddon" ? "armageddon" : "fccmf"}`}>
-    <header className="topbar event-topbar">
-      <Link href="/eventos" className="back-link" aria-label="Voltar para meus eventos">← <span className="topbar-back-label">Meus eventos</span></Link>
-      <div className="event-heading"><Image src={logo} alt="" width={100} height={44} className="event-logo" />
-        <div><strong>{event.name}</strong><span>{formatDate(event.startsOn, event.timezone)}</span></div></div>
-      <Link href="/conta" className="event-account">Minha conta</Link>
-    </header>
-    <div className="event-workspace">
-      <EventNavigation eventId={eventId} items={navigation.filter((item) => item.visible)} />
-      <div className="content event-content">{children}</div>
-    </div>
-  </main>;
+  return (
+    <main className={`event-shell brand-${event.brand === "armageddon" ? "armageddon" : "fccmf"}`}>
+      <header className="event-topbar">
+        <Link href="/eventos" className="event-back" aria-label="Voltar para meus eventos">
+          <RiArrowLeftLine className="size-[18px] shrink-0" aria-hidden />
+          <span className="event-back-label">Meus eventos</span>
+        </Link>
+        <div className="event-heading">
+          <span className="event-logo-plate">
+            <Image src={logo} alt="" width={100} height={44} />
+          </span>
+          <div className="event-heading-copy">
+            <strong className="event-heading-name">{event.name}</strong>
+            <span className="event-heading-meta">
+              <RiCalendarLine className="size-3.5 shrink-0" aria-hidden />
+              {formatDate(event.startsOn, event.timezone)}
+            </span>
+          </div>
+        </div>
+        <div className="event-topbar-actions">
+          <div className="hidden sm:block">
+            <ThemeControl />
+          </div>
+          <Link href="/conta" className="icon-btn event-topbar-account" aria-label="Minha conta" title="Minha conta">
+            <RiAccountCircleLine className="size-5" aria-hidden />
+          </Link>
+        </div>
+      </header>
+      <div className="event-workspace">
+        <EventNavigation eventId={eventId} items={navigation.filter((item) => item.visible)} />
+        <div className="event-content">{children}</div>
+      </div>
+    </main>
+  );
 }

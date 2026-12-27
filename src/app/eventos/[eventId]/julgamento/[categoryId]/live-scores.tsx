@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RiRefreshLine } from "@remixicon/react";
+import { Field } from "@/components/ui/form";
 
 type Entry = { id: string; bib: number | null; name: string };
 type Score = { entryId: string; judgeId: string; judge: string; score: string | null };
@@ -42,21 +44,70 @@ export function LiveScores({ eventId, categoryId, entries, ownScores, initialSco
     return () => { stopped = true; window.clearInterval(timer); pending?.abort(); };
   }, [eventId, categoryId, retry]);
 
-  return <>
-    {error && <p role="status" className="form-error">Não foi possível atualizar as notas.
-      <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>Tentar novamente</button></p>}
-    <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Minha pontuação</th><th>Enviadas por outros juízes</th></tr></thead><tbody>
-      {entries.map((entry) => {
-        const own = ownScores.find((score) => score.entryId === entry.id);
-        const others = submitted.filter((score) => score.entryId === entry.id && score.judgeId !== judgeId);
-        return <tr key={entry.id}><td className="athlete-bib">{entry.bib}</td><td>{entry.name}</td>
-          <td>{judgeId ? (canScore
-            ? <input className="score-input" name={`score-${entry.id}`} defaultValue={own?.score ?? ""}
-              inputMode="decimal" pattern="[0-9]{1,4}([.,][0-9]{1,2})?" aria-label={`Pontuação de ${entry.name}`} />
-            : own?.score ?? "-") : "-"}</td>
-          <td>{others.length ? others.map((score) => `${score.judge}: ${score.score}`).join(" · ") : "-"}</td></tr>;
-      })}
-    </tbody></table></div>
-    {!entries.length && <p className="muted">Nenhum atleta apto nesta categoria.</p>}
-  </>;
+  return (
+    <>
+      {error && (
+        <p role="status" className="form-error">
+          Não foi possível atualizar as notas.
+          <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>
+            <RiRefreshLine className="size-4" aria-hidden />
+            Tentar novamente
+          </button>
+        </p>
+      )}
+      {entries.length > 0 ? (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Nº</th>
+                <th>Atleta</th>
+                <th>Minha pontuação</th>
+                <th>Enviadas por outros juízes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((entry) => {
+                const own = ownScores.find((score) => score.entryId === entry.id);
+                const others = submitted.filter((score) => score.entryId === entry.id && score.judgeId !== judgeId);
+                return (
+                  <tr key={entry.id}>
+                    <td className="cell-num">{entry.bib ?? "—"}</td>
+                    <td className="cell-strong">{entry.name}</td>
+                    <td>
+                      {judgeId ? (
+                        canScore ? (
+                          <Field
+                            name={`score-${entry.id}`}
+                            defaultValue={own?.score ?? ""}
+                            inputMode="decimal"
+                            pattern="[0-9]{1,4}([.,][0-9]{1,2})?"
+                            aria-label={`Pontuação de ${entry.name}`}
+                            className="score-field"
+                            fieldClassName="score-shell"
+                          />
+                        ) : (
+                          own?.score ?? "-"
+                        )
+                      ) : (
+                        "-"
+                      )}
+                    </td>
+                    <td className="cell-muted">
+                      {others.length ? others.map((score) => `${score.judge}: ${score.score}`).join(" · ") : "-"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty-state">
+          <strong>Nenhum atleta apto nesta categoria.</strong>
+          <span>Somente atletas confirmados e considerados aptos na pesagem aparecem para pontuação.</span>
+        </div>
+      )}
+    </>
+  );
 }

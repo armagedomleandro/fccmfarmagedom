@@ -1,9 +1,16 @@
 import { and, eq } from "drizzle-orm";
+import { RiAddLine, RiArchiveLine, RiKey2Line, RiLockLine, RiRefreshLine, RiSaveLine, RiShieldUserLine, RiTeamLine, RiUserAddLine } from "@remixicon/react";
 import { database } from "@/db/client";
 import { categories, eventRoles, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { archiveCategory, createCategory, restoreCategory, updateCategory, updateEvent } from "@/modules/events/actions";
 import { createTeamUser, grantEventRole, resetTeamPassword, revokeEventRole, setTeamUserActive } from "@/modules/users/actions";
+import { PageHeader } from "@/components/ui/page-header";
+import { Field, SelectField } from "@/components/ui/form";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { ConfirmSubmitButton } from "@/components/ui/confirm-submit-button";
+import { Disclosure } from "@/components/ui/disclosure";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 
 function localValue(date: Date | null) {
   if (!date) return "";
@@ -12,10 +19,44 @@ function localValue(date: Date | null) {
   return parts.replace(" ", "T");
 }
 
+const statusOptions = [
+  { value: "draft", label: "Em preparação" },
+  { value: "open", label: "Aberto" },
+  { value: "closed", label: "Encerrado" },
+];
+
+const roleOptions = [
+  { value: "credentialing", label: "Credenciamento" },
+  { value: "weighin", label: "Pesagem" },
+  { value: "judge", label: "Juiz" },
+  { value: "photographer", label: "Fotógrafo" },
+  { value: "coordination", label: "Coordenação" },
+  { value: "admin", label: "Administrador" },
+];
+
+const roleLabels: Record<string, string> = Object.fromEntries(roleOptions.map((role) => [role.value, role.label]));
+
+const categoryStatus: Record<string, { label: string; tone: StatusTone }> = {
+  archived: { label: "Arquivada", tone: "" },
+  closed: { label: "Súmula fechada", tone: "is-info" },
+  review: { label: "Em revisão", tone: "is-warn" },
+  open: { label: "Aberta", tone: "is-ok" },
+};
+
 export default async function ConfigPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const { event, user, roles } = await requireEvent(eventId);
-  if (!user.isDeveloper && !roles.includes("admin")) return <p>Acesso restrito à administração.</p>;
+  if (!user.isDeveloper && !roles.includes("admin")) {
+    return (
+      <>
+        <PageHeader eyebrow="Configurações" title="Acesso restrito" subtitle="Somente a administração do evento pode alterar estas configurações." />
+        <div className="empty-state">
+          <RiLockLine aria-hidden />
+          <strong>Acesso restrito à administração.</strong>
+        </div>
+      </>
+    );
+  }
   const db = database();
   const list = await db.select().from(categories).where(eq(categories.eventId, eventId)).orderBy(categories.division, categories.sortOrder);
   const team = await db.select({ userId: users.id, name: users.displayName, username: users.username,
@@ -25,66 +66,293 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
   const organizationUsers = await db.select({ id: users.id, name: users.displayName, username: users.username })
     .from(users).where(and(eq(users.organizerId, event.organizerId), eq(users.active, true)))
     .orderBy(users.displayName);
-  return <><p className="eyebrow">Configurações</p><h1>Evento e categorias</h1><p className="muted">Os horários são informados no fuso de Fortaleza. Sem prazo cadastrado, a inscrição e a pesagem ficam fechadas.</p>
-    <section className="panel"><h2>Dados do evento</h2><form action={updateEvent.bind(null, eventId)} className="data-form event-settings-form">
-      <label>Nome<input name="name" required defaultValue={event.name} /></label>
-      <label>Data do evento<input name="startsOn" type="date" defaultValue={event.startsOn ?? ""} /></label>
-      <label>Local<input name="venue" defaultValue={event.venue ?? ""} /></label>
-      <label>Situação<select name="status" defaultValue={event.status}><option value="draft">Em preparação</option><option value="open">Aberto</option><option value="closed">Encerrado</option></select></label>
-      <label>Inscrições: início<input name="registrationOpensAt" type="datetime-local" defaultValue={localValue(event.registrationOpensAt)} /></label>
-      <label>Inscrições: fim<input name="registrationClosesAt" type="datetime-local" defaultValue={localValue(event.registrationClosesAt)} /></label>
-      <label>Pesagem: início<input name="weighinOpensAt" type="datetime-local" defaultValue={localValue(event.weighinOpensAt)} /></label>
-      <label>Pesagem: fim<input name="weighinClosesAt" type="datetime-local" defaultValue={localValue(event.weighinClosesAt)} /></label>
-      <label>Contingência: número inicial<input name="reservedBibStart" type="number" min={1} max={99999} defaultValue={event.reservedBibStart ?? ""} /></label>
-      <label>Contingência: número final<input name="reservedBibEnd" type="number" min={1} max={99999} defaultValue={event.reservedBibEnd ?? ""} /></label>
-      <button>Salvar alterações</button></form></section>
-    <section className="panel"><h2>Categorias</h2>{list.length ? <div className="category-list">
-      {list.map((c) => <article className="category-item" key={c.id}>
-        <div className="category-item-heading"><div><strong>{c.division} · {c.name}</strong><span>Ordem {c.sortOrder} · {c.state === "archived" ? "Arquivada" : c.state === "closed" ? "Súmula fechada" : "Aberta"}</span></div>
-          {event.status !== "closed" && c.state === "archived" && <form action={restoreCategory.bind(null, eventId, c.id)}><button className="text-button">Reativar</button></form>}
-          {event.status !== "closed" && c.state === "open" && <form action={archiveCategory.bind(null, eventId, c.id)}><button className="text-button">Arquivar</button></form>}</div>
-        {event.status !== "closed" && c.state === "open" && <details className="category-edit"><summary>Editar categoria</summary>
-          <form action={updateCategory.bind(null, eventId, c.id)} className="data-form">
-            <label>Divisão<input name="division" defaultValue={c.division} required minLength={2} maxLength={80} /></label>
-            <label>Nome<input name="name" defaultValue={c.name} required minLength={2} maxLength={120} /></label>
-            <label>Ordem<input name="sortOrder" type="number" defaultValue={c.sortOrder} min={0} max={9999} required /></label>
-            <button>Salvar categoria</button></form></details>}
-      </article>)}</div> : <p className="muted">Nenhuma categoria cadastrada. Confirme a lista oficial antes de adicioná-las.</p>}
-      {event.status !== "closed" && <><h3>Adicionar categoria</h3><form action={createCategory.bind(null, eventId)} className="data-form"><label>Divisão<input name="division" required placeholder="Ex.: Classic Physique" /></label>
-        <label>Nome<input name="name" required placeholder="Ex.: Estreantes" /></label><button>Adicionar</button></form></>}</section>
-    <section className="panel"><h2>Equipe e permissões</h2><p className="muted">Cada pessoa usa sua própria conta. Compartilhe a senha inicial por um canal seguro.</p>
-      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>
-        {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{!member.accountActive ? "Conta desativada" : member.active ? "Ativo" : "Revogado"}</td>
-          <td>{member.active && <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}><button className="text-button">Revogar</button></form>}</td></tr>)}</tbody></table></div>
-      <details className="category-edit"><summary>Ativar ou desativar contas</summary>
-        <p className="muted">Desativar encerra as sessões da pessoa e bloqueia o acesso em todos os eventos. O histórico permanece registrado.</p>
-        <div className="team-account-actions">{Array.from(new Map(team.filter((member) => !member.isDeveloper && member.userId !== user.id)
-          .map((member) => [member.userId, member])).values()).map((member) =>
-          <form key={member.userId} action={setTeamUserActive.bind(null, eventId, member.userId, !member.accountActive)}>
-            <span>{member.name} — {member.username}</span>
-            <button className="text-button" type="submit">{member.accountActive ? "Desativar conta" : "Reativar conta"}</button>
-          </form>)}</div>
-      </details>
-      <details className="category-edit"><summary>Redefinir senha de alguém da equipe</summary>
-        <p className="muted">A senha temporária encerra as sessões anteriores. No próximo acesso, a pessoa terá de escolher outra senha.</p>
-        {Array.from(new Map(team.filter((member) => member.active && !member.isDeveloper && member.userId !== user.id)
-          .map((member) => [member.userId, member])).values()).map((member) =>
-          <form key={member.userId} action={resetTeamPassword.bind(null, eventId, member.userId)} className="data-form">
-            <p>{member.name} — {member.username}</p>
-            <label>Nova senha temporária<input name="password" type="password" minLength={6} maxLength={256} required autoComplete="new-password" /></label>
-            <label>Motivo da redefinição<input name="reason" minLength={10} maxLength={500} required /></label>
-            <button>Redefinir acesso</button>
-          </form>)}
-      </details>
-      <h3>Dar acesso a alguém já cadastrado</h3><form action={grantEventRole.bind(null, eventId)} className="data-form">
-        <label>Usuário<select name="userId" required><option value="">Selecione</option>{organizationUsers.map((person) =>
-          <option key={person.id} value={person.id}>{person.name} — {person.username}</option>)}</select></label>
-        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
-        <button>Dar acesso ao evento</button></form>
-      <h3>Cadastrar novo usuário</h3><form action={createTeamUser.bind(null, eventId)} className="data-form">
-        <label>Nome<input name="displayName" required minLength={3} /></label>
-        <label>E-mail<input name="username" type="email" required /></label>
-        <label>Senha inicial (mínimo 6 caracteres)<input name="password" type="password" minLength={6} required autoComplete="new-password" /></label>
-        <label>Papel<select name="role"><option value="credentialing">Credenciamento</option><option value="weighin">Pesagem</option><option value="judge">Juiz</option><option value="photographer">Fotógrafo</option><option value="coordination">Coordenação</option><option value="admin">Administrador</option></select></label>
-        <button>Adicionar à equipe</button></form></section></>;
+  const userOptions = organizationUsers.map((person) => ({ value: person.id, label: `${person.name} — ${person.username}` }));
+  const accountMembers = Array.from(new Map(team.filter((member) => !member.isDeveloper && member.userId !== user.id)
+    .map((member) => [member.userId, member])).values());
+  const resetMembers = Array.from(new Map(team.filter((member) => member.active && !member.isDeveloper && member.userId !== user.id)
+    .map((member) => [member.userId, member])).values());
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Configurações"
+        title="Evento e categorias"
+        subtitle="Os horários são informados no fuso de Fortaleza. Sem prazo cadastrado, a inscrição e a pesagem ficam fechadas."
+      />
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">Dados do evento</h2>
+          <StatusPill tone={event.status === "open" ? "is-ok" : event.status === "closed" ? "is-info" : "is-warn"}>
+            {statusOptions.find((option) => option.value === event.status)?.label ?? event.status}
+          </StatusPill>
+        </div>
+        <form action={updateEvent.bind(null, eventId)} className="form-grid cols-3">
+          <Field label="Nome" name="name" required defaultValue={event.name} />
+          <Field label="Data do evento" name="startsOn" type="date" defaultValue={event.startsOn ?? ""} />
+          <Field label="Local" name="venue" defaultValue={event.venue ?? ""} />
+          <SelectField label="Situação" name="status" options={statusOptions} defaultValue={event.status} />
+          <Field label="Inscrições: início" name="registrationOpensAt" type="datetime-local" defaultValue={localValue(event.registrationOpensAt)} />
+          <Field label="Inscrições: fim" name="registrationClosesAt" type="datetime-local" defaultValue={localValue(event.registrationClosesAt)} />
+          <Field label="Pesagem: início" name="weighinOpensAt" type="datetime-local" defaultValue={localValue(event.weighinOpensAt)} />
+          <Field label="Pesagem: fim" name="weighinClosesAt" type="datetime-local" defaultValue={localValue(event.weighinClosesAt)} />
+          <Field label="Contingência: número inicial" name="reservedBibStart" type="number" min={1} max={99999} defaultValue={event.reservedBibStart != null ? String(event.reservedBibStart) : ""} inputMode="numeric" />
+          <Field label="Contingência: número final" name="reservedBibEnd" type="number" min={1} max={99999} defaultValue={event.reservedBibEnd != null ? String(event.reservedBibEnd) : ""} inputMode="numeric" />
+          <div className="form-actions">
+            <SubmitButton leadingIcon={RiSaveLine} pendingLabel="Salvando...">
+              Salvar alterações
+            </SubmitButton>
+          </div>
+        </form>
+      </section>
+
+      <section className="panel mt-4">
+        <div className="panel-head">
+          <h2 className="panel-title">
+            <RiArchiveLine className="size-5 text-text-secondary" aria-hidden />
+            Categorias
+          </h2>
+          {list.length > 0 && <StatusPill>{list.length} cadastrada(s)</StatusPill>}
+        </div>
+        {list.length ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {list.map((category) => {
+              const status = categoryStatus[category.state] ?? { label: category.state, tone: "" as StatusTone };
+              return (
+                <article className="category-card" key={category.id}>
+                  <div className="category-card-head">
+                    <div className="category-card-copy">
+                      <strong>{category.division} · {category.name}</strong>
+                      <span>Ordem {category.sortOrder}</span>
+                    </div>
+                    <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                  </div>
+                  {event.status !== "closed" && (category.state === "archived" || category.state === "open") && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {category.state === "archived" && (
+                        <form action={restoreCategory.bind(null, eventId, category.id)}>
+                          <SubmitButton variant="secondary" size="small" leadingIcon={RiRefreshLine} className="h-9 rounded-lg px-2.5" pendingLabel="Reativando...">
+                            Reativar
+                          </SubmitButton>
+                        </form>
+                      )}
+                      {category.state === "open" && (
+                        <form action={archiveCategory.bind(null, eventId, category.id)}>
+                          <ConfirmSubmitButton
+                            variant="secondary"
+                            size="small"
+                            leadingIcon={RiArchiveLine}
+                            className="h-9 rounded-lg px-2.5"
+                            pendingLabel="Arquivando..."
+                            message={`Arquivar a categoria ${category.division} · ${category.name}? Ela deixa de aparecer nas súmulas e no julgamento.`}
+                          >
+                            Arquivar
+                          </ConfirmSubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                  {event.status !== "closed" && category.state === "open" && (
+                    <Disclosure summary="Editar categoria" plain>
+                      <form action={updateCategory.bind(null, eventId, category.id)} className="form-grid cols-3">
+                        <Field label="Divisão" name="division" defaultValue={category.division} required minLength={2} maxLength={80} />
+                        <Field label="Nome" name="name" defaultValue={category.name} required minLength={2} maxLength={120} />
+                        <Field label="Ordem" name="sortOrder" type="number" defaultValue={String(category.sortOrder)} min={0} max={9999} required inputMode="numeric" />
+                        <div className="form-actions">
+                          <SubmitButton variant="secondary" leadingIcon={RiSaveLine} pendingLabel="Salvando...">
+                            Salvar categoria
+                          </SubmitButton>
+                        </div>
+                      </form>
+                    </Disclosure>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <RiArchiveLine aria-hidden />
+            <strong>Nenhuma categoria cadastrada.</strong>
+            <span>Confirme a lista oficial antes de adicioná-las.</span>
+          </div>
+        )}
+        {event.status !== "closed" && (
+          <>
+            <h3 className="section-subtitle">Adicionar categoria</h3>
+            <form action={createCategory.bind(null, eventId)} className="form-grid cols-3">
+              <Field label="Divisão" name="division" required placeholder="Ex.: Classic Physique" />
+              <Field label="Nome" name="name" required placeholder="Ex.: Estreantes" />
+              <div className="form-actions">
+                <SubmitButton variant="secondary" leadingIcon={RiAddLine} pendingLabel="Adicionando...">
+                  Adicionar categoria
+                </SubmitButton>
+              </div>
+            </form>
+          </>
+        )}
+      </section>
+
+      <section className="panel mt-4">
+        <div className="panel-head">
+          <h2 className="panel-title">
+            <RiTeamLine className="size-5 text-text-secondary" aria-hidden />
+            Equipe e permissões
+          </h2>
+          <StatusPill>{team.length} vínculo(s)</StatusPill>
+        </div>
+        <p className="panel-desc">Cada pessoa usa sua própria conta. Compartilhe a senha inicial por um canal seguro.</p>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>E-mail</th>
+                <th>Papel</th>
+                <th>Situação</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {team.map((member) => (
+                <tr key={`${member.userId}-${member.role}`}>
+                  <td className="cell-strong">{member.name}{member.isDeveloper ? " · desenvolvedor" : ""}</td>
+                  <td className="cell-muted">{member.username}</td>
+                  <td>{roleLabels[member.role] ?? member.role}</td>
+                  <td>
+                    {!member.accountActive ? (
+                      <StatusPill tone="is-danger">Conta desativada</StatusPill>
+                    ) : member.active ? (
+                      <StatusPill tone="is-ok">Ativo</StatusPill>
+                    ) : (
+                      <StatusPill>Revogado</StatusPill>
+                    )}
+                  </td>
+                  <td>
+                    {member.active && (
+                      <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}>
+                        <ConfirmSubmitButton
+                          variant="ghost"
+                          size="small"
+                          className="h-9 rounded-lg px-2.5"
+                          pendingLabel="Revogando..."
+                          message={`Revogar o papel de ${roleLabels[member.role] ?? member.role} de ${member.name} neste evento?`}
+                        >
+                          Revogar
+                        </ConfirmSubmitButton>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!team.length && (
+                <tr>
+                  <td colSpan={5} className="cell-muted">Nenhuma pessoa com acesso a este evento ainda.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-4 grid gap-3">
+          <Disclosure summary="Ativar ou desativar contas">
+            <p className="muted m-0">
+              Desativar encerra as sessões da pessoa e bloqueia o acesso em todos os eventos. O histórico permanece registrado.
+            </p>
+            <div className="grid gap-2">
+              {accountMembers.map((member) => (
+                <form key={member.userId} action={setTeamUserActive.bind(null, eventId, member.userId, !member.accountActive)}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-separator-border bg-background-primary-default px-3 py-2">
+                  <span className="text-body-medium text-text-primary">{member.name} — <span className="text-text-secondary">{member.username}</span></span>
+                  {member.accountActive ? (
+                    <ConfirmSubmitButton
+                      variant="secondary"
+                      size="small"
+                      className="h-9 rounded-lg px-2.5"
+                      pendingLabel="Desativando..."
+                      message={`Desativar a conta de ${member.name}? As sessões abertas serão encerradas e o acesso bloqueado em todos os eventos.`}
+                    >
+                      Desativar conta
+                    </ConfirmSubmitButton>
+                  ) : (
+                    <SubmitButton variant="secondary" size="small" className="h-9 rounded-lg px-2.5" pendingLabel="Reativando...">
+                      Reativar conta
+                    </SubmitButton>
+                  )}
+                </form>
+              ))}
+              {!accountMembers.length && <p className="muted m-0">Nenhuma outra conta vinculada a este evento.</p>}
+            </div>
+          </Disclosure>
+
+          <Disclosure summary="Redefinir senha de alguém da equipe">
+            <p className="muted m-0">
+              A senha temporária encerra as sessões anteriores. No próximo acesso, a pessoa terá de escolher outra senha.
+            </p>
+            {resetMembers.length ? (
+              <div className="action-grid">
+                {resetMembers.map((member) => (
+                  <div className="action-card" key={member.userId}>
+                    <p className="action-card-title inline-flex items-center gap-1.5">
+                      <RiKey2Line className="size-4 text-text-secondary" aria-hidden />
+                      {member.name} — {member.username}
+                    </p>
+                    <form action={resetTeamPassword.bind(null, eventId, member.userId)}>
+                      <Field label="Nova senha temporária" name="password" type="password" minLength={6} maxLength={256} required autoComplete="new-password" />
+                      <Field label="Motivo da redefinição" name="reason" minLength={10} maxLength={500} required />
+                      <ConfirmSubmitButton
+                        variant="secondary"
+                        className="h-11 justify-self-start"
+                        pendingLabel="Redefinindo..."
+                        message={`Redefinir a senha de ${member.name}? As sessões atuais dessa pessoa serão encerradas.`}
+                      >
+                        Redefinir acesso
+                      </ConfirmSubmitButton>
+                    </form>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted m-0">Nenhuma conta ativa elegível para redefinição.</p>
+            )}
+          </Disclosure>
+        </div>
+
+        <div className="mt-4 grid gap-5 xl:grid-cols-2 xl:items-start">
+          <div>
+            <h3 className="section-subtitle">
+              <RiShieldUserLine className="mr-1.5 inline size-4 text-text-secondary" aria-hidden />
+              Dar acesso a alguém já cadastrado
+            </h3>
+            <form action={grantEventRole.bind(null, eventId)} className="form-grid cols-2">
+              <SelectField label="Usuário" name="userId" options={userOptions} required placeholder="Selecione a pessoa" />
+              <SelectField label="Papel" name="role" options={roleOptions} defaultValue="credentialing" />
+              <div className="form-actions">
+                <SubmitButton variant="secondary" leadingIcon={RiShieldUserLine} pendingLabel="Liberando...">
+                  Dar acesso ao evento
+                </SubmitButton>
+              </div>
+            </form>
+          </div>
+          <div>
+            <h3 className="section-subtitle">
+              <RiUserAddLine className="mr-1.5 inline size-4 text-text-secondary" aria-hidden />
+              Cadastrar novo usuário
+            </h3>
+            <form action={createTeamUser.bind(null, eventId)} className="form-grid cols-2">
+              <Field label="Nome" name="displayName" required minLength={3} />
+              <Field label="E-mail" name="username" type="email" required />
+              <Field label="Senha inicial (mínimo 6 caracteres)" name="password" type="password" minLength={6} required autoComplete="new-password" />
+              <SelectField label="Papel" name="role" options={roleOptions} defaultValue="credentialing" />
+              <div className="form-actions">
+                <SubmitButton variant="secondary" leadingIcon={RiUserAddLine} pendingLabel="Adicionando...">
+                  Adicionar à equipe
+                </SubmitButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </>
+  );
 }

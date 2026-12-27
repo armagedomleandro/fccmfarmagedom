@@ -16,6 +16,16 @@ Aplicação Next.js em desenvolvimento para eventos de fisiculturismo. As marcas
 - Ficha individual de inscrição para assinatura, com download em PDF, prazo de cancelamento e registro da conferência da assinatura.
 - Auditoria de inclusão e alterações centrais.
 
+## Interface (BoardUI + Anime.js)
+
+- Componentes de interface vêm do **BoardUI** (copiados para `src/components/base` e `src/components/application`), com tokens semânticos em `src/styles/theme.css` e ajustes da marca em `src/styles/brand.css`. Não use cores literais nem classes de paleta crua nas telas.
+- Tipografia: **Inter** para interface e **Barlow Condensed** para títulos, números de atleta e placares, via `next/font/google` em `src/app/layout.tsx`.
+- Tema claro (padrão) e escuro controlados pela classe `.dark` em `<html>`. A preferência fica em `localStorage` na chave `boardui:theme` (`"light"` ou `"dark"`), lida pelo `ThemeToggle` do BoardUI; um script inline no layout evita o piscar no carregamento. O tema do sistema operacional não é consultado.
+- A identidade visual de cada evento (FCCMF em vermelho, Armageddon em teal) é aplicada pela classe `.brand-fccmf` / `.brand-armageddon`, que sobrescreve a rampa `--color-accent-*` do BoardUI.
+- O **Anime.js v4** é usado apenas em resposta a ações (pulso no envio de formulários, tremor no erro de login, confirmação do número na pesagem) com duração de 150–300 ms, desligado por `prefers-reduced-motion` e revertido no unmount via `src/components/motion/use-anime-scope.ts`.
+- Peças compartilhadas em `src/components/ui` (`Field`, `SelectField`, `CheckField`, `SubmitButton`, `ConfirmSubmitButton`, `StatusPill`, `PageHeader`, `BrandPlate`, `ThemeControl`, `Disclosure`). Todas as telas são responsivas a partir de 360 px; abaixo de 768 px a navegação do evento usa barra inferior com até quatro itens e o painel "Mais".
+- As prévias de impressão (súmula, ficha, comprovante e contingência) preservam as classes e dimensões A4 em `src/styles/print.css`.
+
 ## Instalação local
 
 Requer Node.js `26.15.0` (a mesma versão do notebook) e PostgreSQL (Neon ou local). Não use dados reais em desenvolvimento.

@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RiArrowLeftLine } from "@remixicon/react";
 import { database } from "@/db/client";
 import { athletes, cancellationRequests, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
+import { ButtonLink } from "@/components/base/buttons/button";
 import { PrintButton } from "@/app/eventos/[eventId]/sumulas/[categoryId]/print-button";
 
 export default async function CancellationReceipt({ params }: {
@@ -23,8 +24,17 @@ export default async function CancellationReceipt({ params }: {
     timeStyle: "short", timeZone: event.timezone }).format(date);
   return <>
     <div className="registration-print-actions sheet-actions">
-      <Link className="back-link" href={`/eventos/${eventId}/atletas`}>← Voltar aos atletas</Link>
-      <PrintButton />
+      <ButtonLink
+        href={`/eventos/${eventId}/atletas`}
+        variant="ghost"
+        leadingIcon={RiArrowLeftLine}
+        className="h-11 rounded-xl px-3"
+      >
+        Voltar aos atletas
+      </ButtonLink>
+      <div className="sheet-actions-group">
+        <PrintButton />
+      </div>
     </div>
     <article className="registration-paper registration-receipt">
       <header className="registration-paper-heading">
