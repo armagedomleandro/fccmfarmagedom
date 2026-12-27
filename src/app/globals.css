@@ -190,3 +190,24 @@
   .event-more-menu a[aria-current=page]{background:#ffffff14;box-shadow:inset 3px 0 var(--event-accent)}
 }
 @media print{.event-topbar,.event-sidebar,.event-mobile-nav{display:none!important}.event-workspace{display:block}.event-content{max-width:none;padding:0}}
+.athlete-bib{font-variant-numeric:tabular-nums;font-size:1.5rem;font-weight:800;white-space:nowrap;color:#f0a17a}
+@media(max-width:767px){
+  .athlete-registration-list{overflow:visible}
+  .athlete-registration-list .data-table{display:block;min-width:0;width:100%}
+  .athlete-registration-list thead{display:none}
+  .athlete-registration-list tbody{display:grid;gap:1rem}
+  .athlete-registration-list tr:not(.registration-actions-row){display:grid;gap:.1rem;padding:.8rem;border:1px solid #ffffff20;border-radius:12px;background:#17141d}
+  .athlete-registration-list tr:not(.registration-actions-row) td{display:grid;grid-template-columns:95px minmax(0,1fr);gap:.5rem;align-items:start;padding:.35rem 0;border:0;min-width:0;overflow-wrap:anywhere}
+  .athlete-registration-list tr:not(.registration-actions-row) td::before{color:#aaa4b1;font-size:.74rem;font-weight:700;text-transform:uppercase}
+  .athlete-registration-list tr:not(.registration-actions-row) td:nth-child(1)::before{content:"Nº"}
+  .athlete-registration-list tr:not(.registration-actions-row) td:nth-child(2)::before{content:"Atleta"}
+  .athlete-registration-list tr:not(.registration-actions-row) td:nth-child(3)::before{content:"Treinador"}
+  .athlete-registration-list tr:not(.registration-actions-row) td:nth-child(4)::before{content:"Ficha assinada"}
+  .athlete-registration-list tr:not(.registration-actions-row) td:nth-child(5)::before{content:"Inscrição"}
+  .athlete-registration-list tr:not(.registration-actions-row) td:nth-child(6)::before{content:"Pesagem"}
+  .athlete-registration-list tr:not(.registration-actions-row) td:first-child{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .athlete-registration-list .registration-actions-row,.athlete-registration-list .registration-actions-row td{display:block;min-width:0;width:100%}
+  .athlete-registration-list .registration-actions-row{margin-top:-1rem}
+  .athlete-registration-list .registration-actions-row td{padding:.75rem .35rem 1rem}
+  .athlete-registration-list .registration-actions-row summary{overflow-wrap:anywhere}
+}

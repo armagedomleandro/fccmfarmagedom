@@ -4,6 +4,7 @@ import { database } from "@/db/client";
 import { athletes, categories, categoryEntries, eventRoles, judgeScores, registrations, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { reopenJudgeScores, saveScores } from "@/modules/scoring/actions";
+import { LiveScores } from "./live-scores";
 
 export default async function ScoreCategory({ params }: { params: Promise<{ eventId: string; categoryId: string }> }) {
   const { eventId, categoryId } = await params;
@@ -31,13 +32,10 @@ export default async function ScoreCategory({ params }: { params: Promise<{ even
   return <><p className="eyebrow">{category.division}</p><h1>{category.name}</h1>
     <p className="muted">Rascunhos são privados. Pontuações enviadas ficam visíveis para os demais juízes e para a coordenação.</p>
     <section className="panel"><form action={saveScores.bind(null, eventId, categoryId)}>
-      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Minha pontuação</th><th>Enviadas por outros juízes</th></tr></thead><tbody>
-        {entries.map((entry) => { const own = scores.find((s) => s.entryId === entry.id && s.judgeId === user.id);
-          const others = scores.filter((s) => s.entryId === entry.id && s.judgeId !== user.id && s.state === "submitted");
-          return <tr key={entry.id}><td>{entry.bib}</td><td>{entry.name}</td><td>{judgeRole ? (canScore
-            ? <input className="score-input" name={`score-${entry.id}`} defaultValue={own?.score ?? ""} inputMode="decimal" pattern="[0-9]{1,4}([.,][0-9]{1,2})?" aria-label={`Pontuação de ${entry.name}`} />
-            : own?.score ?? "—") : "—"}</td><td>{others.length ? others.map((s) => `${s.judge}: ${s.score}`).join(" · ") : "—"}</td></tr>;
-        })}</tbody></table></div>
+      <LiveScores eventId={eventId} categoryId={categoryId} entries={entries}
+        ownScores={scores.filter((score) => score.judgeId === user.id)}
+        initialScores={scores.filter((score) => score.state === "submitted")}
+        judgeId={judgeRole ? user.id : ""} canScore={canScore} />
       {canScore && entries.length > 0 && <div className="score-actions"><button type="submit" name="intent" value="draft">Salvar rascunho</button><button className="primary-button" type="submit" name="intent" value="submit">Enviar pontuação</button></div>}
       {ownSubmitted && <p className="muted">Sua pontuação foi enviada e está bloqueada.</p>}</form></section>
     {canReopen && submittedJudges.length > 0 && <section className="panel"><h2>Reabrir pontuação</h2><p className="muted">A correção exige um motivo; a pontuação anterior permanece na auditoria.</p>

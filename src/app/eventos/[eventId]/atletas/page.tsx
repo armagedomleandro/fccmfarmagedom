@@ -40,7 +40,7 @@ export default async function AthletesPage({ params, searchParams }: {
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Buscar atleta pelo nome" aria-label="Buscar atleta pelo nome" /><button>Buscar</button></form>
     <p><Link className="text-button" href={`/api/eventos/${eventId}/inscritos`}>Exportar inscrições em CSV ↗</Link></p>
     <section className="panel"><h2>Inscritos neste evento <small>({enrolled.length})</small></h2>
-      <div className="table-wrap"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Ficha assinada</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
+      <div className="table-wrap athlete-registration-list"><table className="data-table"><thead><tr><th>Nº</th><th>Atleta</th><th>Treinador</th><th>Ficha assinada</th><th>Inscrição</th><th>Pesagem</th></tr></thead>
         <tbody>{enrolled.map((item) => <Fragment key={item.id}><tr><td>{item.bib ?? "-"}</td><td>{item.fullName}</td><td>{item.trainerName ?? "-"}</td><td>{item.signedAt ? "Conferida" : "Pendente"}</td><td>{item.state}</td><td>{item.weighin}</td></tr>
           <tr className="registration-actions-row"><td colSpan={6}>
             <Link className="text-button" href={`/eventos/${eventId}/atletas/${item.id}/ficha`}>Imprimir ficha para assinatura</Link>
