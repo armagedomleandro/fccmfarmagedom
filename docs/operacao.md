@@ -33,4 +33,4 @@ Cada juiz salva seu rascunho e envia a nota individual. Rascunhos são privados.
 - Validar as políticas de backup, restauração e retenção de documentos com o serviço de banco e a hospedagem.
 - Executar um ensaio completo com representantes de cada perfil no ambiente de teste, incluindo impressão da ficha e da súmula e conferência em papel.
 
-O botão **Imprimir / salvar PDF** usa a impressão do navegador. A geração de PDF no servidor permanece pendente de dependência e validação de layout.
+O botão **Imprimir / salvar PDF** usa a impressão do navegador. Os links **Baixar PDF** geram o documento no servidor para a ficha e para a súmula; confira o layout antes do evento oficial.

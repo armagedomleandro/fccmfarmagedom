@@ -34,6 +34,7 @@ export default async function RegistrationPrintPage({ params }: {
     <div className="registration-print-actions sheet-actions">
       <Link className="back-link" href={`/eventos/${eventId}/atletas`}>← Voltar aos atletas</Link>
       <PrintButton />
+      <Link className="text-button" href={`/eventos/${eventId}/atletas/${registrationId}/ficha/pdf`}>Baixar PDF da ficha</Link>
     </div>
     <article className="registration-paper">
       <header className="registration-paper-heading">

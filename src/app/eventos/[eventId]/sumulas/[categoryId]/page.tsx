@@ -63,7 +63,7 @@ export default async function SheetPreview({ params, searchParams }: {
   const printableCategory = snapshot?.category ?? category;
   const generatedAt = snapshot?.generatedAt ?? new Date().toISOString();
   return <>
-    <div className="sheet-actions"><p>{selected ? `Súmula fechada · versão ${selected.version}` : `Prévia para conferência · ${rows.length} atleta(s)`}</p><PrintButton /></div>
+    <div className="sheet-actions"><p>{selected ? `Súmula fechada · versão ${selected.version}` : `Prévia para conferência · ${rows.length} atleta(s)`}</p><PrintButton /><Link className="text-button" href={`/eventos/${eventId}/sumulas/${categoryId}/pdf${selected ? `?version=${selected.version}` : ""}`}>Baixar PDF da súmula</Link></div>
     <div className="sheet-preview-scroll"><article className="sheet-paper"><div className="sheet-heading"><p>SÚMULA</p><h1>{printableEvent.name}</h1><h2>CATEGORIA: {printableCategory.division} · {printableCategory.name}</h2></div>
       <div className="sheet-meta"><span>DATA: {formatDate(printableEvent.startsOn, printableEvent.timezone)}</span><span>ÁRBITRO: ____________________</span><span>ASS.: ____________________</span></div>
       <table className="sheet-table"><thead><tr><th>Nº</th><th>NOME DO ATLETA</th><th>TREINADOR</th><th>PONTUAÇÃO</th></tr></thead><tbody>
