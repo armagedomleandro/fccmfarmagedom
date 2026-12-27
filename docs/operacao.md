@@ -31,6 +31,7 @@ Cada juiz salva seu rascunho e envia a nota individual. Rascunhos são privados.
 
 - Confirmar as datas, locais, categorias e regras oficiais de pontuação e desempate com a organização.
 - Validar as políticas de backup, restauração e retenção de documentos com o serviço de banco e a hospedagem.
+- A cópia manual da branch principal do Neon não substitui um backup da branch de desenvolvimento usada pelo serviço de teste. Antes de promover dados ou operar um evento real, configure backup da branch efetiva e execute uma restauração de ensaio em ambiente isolado.
 - Executar um ensaio completo com representantes de cada perfil no ambiente de teste, incluindo impressão da ficha e da súmula e conferência em papel.
 
 O botão **Imprimir / salvar PDF** usa a impressão do navegador. Os links **Baixar PDF** geram o documento no servidor para a ficha e para a súmula; confira o layout antes do evento oficial.
