@@ -215,3 +215,7 @@
   .athlete-registration-list .registration-actions-row td{padding:.75rem .35rem 1rem}
   .athlete-registration-list .registration-actions-row summary{overflow-wrap:anywhere}
 }
+/* Controles de acesso da equipe */
+.team-account-actions { display: grid; gap: .75rem; margin-top: 1rem; }
+.team-account-actions form { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .75rem 1rem; border: 1px solid var(--border, #36323c); border-radius: .75rem; }
+.team-account-actions span { overflow-wrap: anywhere; }

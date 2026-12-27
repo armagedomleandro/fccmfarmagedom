@@ -70,6 +70,28 @@ export async function revokeEventRole(eventId: string, userId: string, role: typ
   revalidatePath(`/eventos/${eventId}/config`);
 }
 
+export async function setTeamUserActive(eventId: string, targetId: string, active: boolean) {
+  const { user, event, roles } = await requireEvent(eventId, ["admin"]);
+  if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");
+  if (targetId === user.id) throw new Error("Você não pode desativar sua própria conta.");
+  await database().transaction(async (tx) => {
+    const [target] = await tx.select({ id: users.id, active: users.active, username: users.username,
+      isDeveloper: users.isDeveloper }).from(users)
+      .innerJoin(eventRoles, eq(eventRoles.userId, users.id))
+      .where(and(eq(users.id, targetId), eq(users.organizerId, event.organizerId),
+        eq(eventRoles.eventId, eventId))).limit(1);
+    if (!target || target.isDeveloper) throw new Error("Conta da equipe indisponível.");
+    if (target.active === active) return;
+    await tx.update(users).set({ active }).where(eq(users.id, target.id));
+    if (!active) await tx.update(sessions).set({ revokedAt: new Date() })
+      .where(and(eq(sessions.userId, target.id), isNull(sessions.revokedAt)));
+    await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "user", entityId: target.id,
+      operation: active ? "reactivate" : "deactivate", before: { active: target.active },
+      after: { active, username: target.username } });
+  });
+  revalidatePath(`/eventos/${eventId}/config`);
+}
+
 export async function resetTeamPassword(eventId: string, targetId: string, form: FormData) {
   const { user, event, roles } = await requireEvent(eventId, ["admin"]);
   if (!user.isDeveloper && !roles.includes("admin")) throw new Error("Acesso não permitido.");

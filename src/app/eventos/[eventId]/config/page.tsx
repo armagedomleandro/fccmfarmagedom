@@ -3,7 +3,7 @@ import { database } from "@/db/client";
 import { categories, eventRoles, users } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { archiveCategory, createCategory, restoreCategory, updateCategory, updateEvent } from "@/modules/events/actions";
-import { createTeamUser, grantEventRole, resetTeamPassword, revokeEventRole } from "@/modules/users/actions";
+import { createTeamUser, grantEventRole, resetTeamPassword, revokeEventRole, setTeamUserActive } from "@/modules/users/actions";
 
 function localValue(date: Date | null) {
   if (!date) return "";
@@ -19,7 +19,8 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
   const db = database();
   const list = await db.select().from(categories).where(eq(categories.eventId, eventId)).orderBy(categories.division, categories.sortOrder);
   const team = await db.select({ userId: users.id, name: users.displayName, username: users.username,
-    role: eventRoles.role, active: eventRoles.active, isDeveloper: users.isDeveloper }).from(eventRoles)
+    role: eventRoles.role, active: eventRoles.active, accountActive: users.active,
+    isDeveloper: users.isDeveloper }).from(eventRoles)
     .innerJoin(users, eq(users.id, eventRoles.userId)).where(eq(eventRoles.eventId, eventId)).orderBy(users.displayName);
   const organizationUsers = await db.select({ id: users.id, name: users.displayName, username: users.username })
     .from(users).where(and(eq(users.organizerId, event.organizerId), eq(users.active, true)))
@@ -53,8 +54,17 @@ export default async function ConfigPage({ params }: { params: Promise<{ eventId
         <label>Nome<input name="name" required placeholder="Ex.: Estreantes" /></label><button>Adicionar</button></form></>}</section>
     <section className="panel"><h2>Equipe e permissões</h2><p className="muted">Cada pessoa usa sua própria conta. Compartilhe a senha inicial por um canal seguro.</p>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>
-        {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{member.active ? "Ativo" : "Revogado"}</td>
+        {team.map((member) => <tr key={`${member.userId}-${member.role}`}><td>{member.name}</td><td>{member.username}</td><td>{member.role}</td><td>{!member.accountActive ? "Conta desativada" : member.active ? "Ativo" : "Revogado"}</td>
           <td>{member.active && <form action={revokeEventRole.bind(null, eventId, member.userId, member.role)}><button className="text-button">Revogar</button></form>}</td></tr>)}</tbody></table></div>
+      <details className="category-edit"><summary>Ativar ou desativar contas</summary>
+        <p className="muted">Desativar encerra as sessões da pessoa e bloqueia o acesso em todos os eventos. O histórico permanece registrado.</p>
+        <div className="team-account-actions">{Array.from(new Map(team.filter((member) => !member.isDeveloper && member.userId !== user.id)
+          .map((member) => [member.userId, member])).values()).map((member) =>
+          <form key={member.userId} action={setTeamUserActive.bind(null, eventId, member.userId, !member.accountActive)}>
+            <span>{member.name} — {member.username}</span>
+            <button className="text-button" type="submit">{member.accountActive ? "Desativar conta" : "Reativar conta"}</button>
+          </form>)}</div>
+      </details>
       <details className="category-edit"><summary>Redefinir senha de alguém da equipe</summary>
         <p className="muted">A senha temporária encerra as sessões anteriores. No próximo acesso, a pessoa terá de escolher outra senha.</p>
         {Array.from(new Map(team.filter((member) => member.active && !member.isDeveloper && member.userId !== user.id)
