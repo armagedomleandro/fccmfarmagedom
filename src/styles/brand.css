@@ -3052,8 +3052,8 @@ body:has(.login-shell) {
 
 .login-shell .brand-row .login-logo img {
   width: 90%;
-  max-height: 90%;
-  height: auto;
+  height: 90%;
+  max-height: none;
   object-fit: contain;
 }
 
