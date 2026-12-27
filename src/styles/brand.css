@@ -3190,6 +3190,12 @@ body:has(.login-shell) {
 @media (max-width: 850px) and (max-height: 650px) {
   .login-shell .login-brand { padding-block: 0.7rem; }
   .login-shell .login-logo { height: 55px; }
+  .login-shell .login-brand .brand-row .login-logo img {
+    width: auto;
+    height: 45px;
+    max-width: 90%;
+    max-height: 45px;
+  }
   .login-shell .brand-row { margin-bottom: 0.35rem; }
   .login-shell .login-eyebrow { margin-bottom: 0.35rem; }
   .login-shell .login-brand h1 { font-size: 1.55rem; }
