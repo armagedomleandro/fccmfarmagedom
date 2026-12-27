@@ -191,6 +191,10 @@
 }
 @media print{.event-topbar,.event-sidebar,.event-mobile-nav{display:none!important}.event-workspace{display:block}.event-content{max-width:none;padding:0}}
 .athlete-bib{font-variant-numeric:tabular-nums;font-size:1.5rem;font-weight:800;white-space:nowrap;color:#f0a17a}
+.address-fields{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1rem;margin:0;padding:1rem;border:1px solid #423b48;border-radius:12px}
+.address-fields legend{padding:0 .3rem;font-weight:800}
+.address-fields label{min-width:0}
+.address-help{grid-column:1/-1;min-height:1.5rem;margin:0;color:#aaa4b1;font-size:.85rem}
 @media(max-width:767px){
   .athlete-registration-list{overflow:visible}
   .athlete-registration-list .data-table{display:block;min-width:0;width:100%}

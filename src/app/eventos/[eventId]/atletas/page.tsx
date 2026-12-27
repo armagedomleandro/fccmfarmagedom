@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { database } from "@/db/client";
 import { athletes, cancellationRequests, categories, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
+import { AddressFields } from "@/components/app/address-fields";
 import { confirmSignedRegistration, createAthlete, processCancellation, registerAthlete, reinstateRegistration, requestCancellation, updateTrainer, withdrawRegistration } from "@/modules/athletes/actions";
 
 export default async function AthletesPage({ params, searchParams }: {
@@ -91,7 +92,8 @@ export default async function AthletesPage({ params, searchParams }: {
         {allAthletes.map((item) => <tr key={item.id}><td>{item.fullName}</td><td>{item.birthDate ?? "-"}</td></tr>)}</tbody></table></div></section>
     {canEdit && <><section className="panel"><h2>Cadastrar atleta</h2><p className="muted">Antes de cadastrar, busque pelo nome para conferir possíveis duplicidades.</p>
       <form action={createAthlete.bind(null, eventId)} className="data-form"><label>Nome completo<input name="fullName" required minLength={3} /></label>
-        <label>Nascimento<input type="date" name="birthDate" required /></label><button>Cadastrar</button></form></section>
+        <label>Nascimento<input type="date" name="birthDate" required /></label>
+        <AddressFields /><button>Cadastrar</button></form></section>
       <section className="panel"><h2>Inscrever no evento</h2><p className="muted">Só atletas cadastrados aparecem na lista. A inscrição pode ter várias categorias e um treinador. Depois de confirmar, imprima a ficha individual para assinatura.</p>
         <form action={registerAthlete.bind(null, eventId)} className="stack-form"><label>Atleta<select name="athleteId" required><option value="">Selecione</option>{allAthletes.map((a) => <option key={a.id} value={a.id}>{a.fullName} — {a.birthDate}</option>)}</select></label>
           <label>Nome do treinador<input name="trainerName" maxLength={160} placeholder="Será exibido na súmula" /></label>

@@ -8,6 +8,7 @@ import { database } from "@/db/client";
 import { athletes, auditLog, cancellationRequests, categories, categoryEntries, guardianConsents, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
 import { withinWindow } from "@/lib/dates";
+import { encryptPersonalData } from "@/lib/personal-data";
 
 const uuid = z.uuid();
 
@@ -15,10 +16,27 @@ export async function createAthlete(eventId: string, form: FormData) {
   const { user, event } = await requireEvent(eventId, ["admin", "credentialing"]);
   const input = z.object({ fullName: z.string().trim().min(3).max(160), birthDate: z.iso.date() })
     .parse({ fullName: form.get("fullName"), birthDate: form.get("birthDate") });
+  const rawAddress = {
+    cep: String(form.get("address-cep") ?? "").replace(/\D/g, ""),
+    street: String(form.get("address-street") ?? "").trim(),
+    number: String(form.get("address-number") ?? "").trim(),
+    complement: String(form.get("address-complement") ?? "").trim(),
+    neighborhood: String(form.get("address-neighborhood") ?? "").trim(),
+    city: String(form.get("address-city") ?? "").trim(),
+    state: String(form.get("address-state") ?? "").trim().toUpperCase(),
+  };
+  const hasAddress = Object.values(rawAddress).some(Boolean);
+  const address = hasAddress ? z.object({
+    cep: z.string().regex(/^\d{8}$/, "CEP deve ter oito dígitos."),
+    street: z.string().max(160), number: z.string().min(1).max(20),
+    complement: z.string().max(80), neighborhood: z.string().max(100),
+    city: z.string().min(2).max(100), state: z.string().regex(/^[A-Z]{2}$/),
+  }).parse(rawAddress) : null;
   if (input.birthDate > new Date().toISOString().slice(0, 10)) throw new Error("Nascimento não pode estar no futuro.");
   const db = database();
   await db.transaction(async (tx) => {
-    const [athlete] = await tx.insert(athletes).values({ organizerId: event.organizerId, ...input }).returning({ id: athletes.id });
+    const [athlete] = await tx.insert(athletes).values({ organizerId: event.organizerId, ...input,
+      addressEncrypted: address ? encryptPersonalData(address) : null }).returning({ id: athletes.id });
     await tx.insert(auditLog).values({ eventId, actorId: user.id, entityType: "athlete", entityId: athlete.id,
       operation: "create", after: { fullName: input.fullName } });
   });
