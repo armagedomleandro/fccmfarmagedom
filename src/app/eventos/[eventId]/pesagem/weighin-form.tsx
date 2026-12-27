@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { recordWeighin } from "@/modules/weighin/actions";
 
-export function WeighinForm({ eventId, registrationId, canReconcile, paperRange }: {
-  eventId: string; registrationId: string; canReconcile: boolean; paperRange: string | null;
+export function WeighinForm({ eventId, registrationId, canReconcile, outsideWindow, paperRange }: {
+  eventId: string; registrationId: string; canReconcile: boolean; outsideWindow: boolean; paperRange: string | null;
 }) {
   const [decision, setDecision] = useState("fit");
   const [source, setSource] = useState("online");
@@ -23,7 +23,7 @@ export function WeighinForm({ eventId, registrationId, canReconcile, paperRange 
     <label>Número (somente se apto)<input name="bib" type="number" min="1" max="99999"
       required={decision === "fit"} disabled={decision !== "fit"} /></label>
     <label>Justificativa {decision === "fit" ? "(se fora do prazo)" : "(obrigatória)"}
-      <input name="reason" minLength={10} maxLength={500} required={decision !== "fit"} /></label>
+      <input name="reason" minLength={10} maxLength={500} required={decision !== "fit" || outsideWindow} /></label>
     <button>Registrar pesagem</button>
   </form>;
 }

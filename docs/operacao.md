@@ -7,6 +7,8 @@
 3. Cadastre as categorias oficiais e confira seus nomes e ordem. Designe exatamente cinco juízes ativos, além dos perfis de credenciamento, pesagem, fotografia e coordenação necessários.
 4. Abra o evento somente depois de revisar os prazos. Os horários são tratados no fuso de Fortaleza.
 
+Datas de ensaio como **01/04/2027 08:00 a 08/04/2027 18:00** são somente para testes. O sistema aceita o instante inicial e final, rejeita datas impossíveis e bloqueia a operação enquanto o evento estiver em preparação. Um administrador pode registrar uma exceção fora do prazo em evento aberto, sempre com justificativa.
+
 ## Atendimento ao atleta
 
 - Busque pelo nome antes de criar o cadastro. O endereço é opcional; o CEP auxilia o preenchimento e os campos continuam editáveis. O endereço é cifrado no banco.

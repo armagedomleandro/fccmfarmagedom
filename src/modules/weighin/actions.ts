@@ -10,7 +10,7 @@ import { withinWindow } from "@/lib/dates";
 
 export async function recordWeighin(eventId: string, form: FormData) {
   const { user, event, roles } = await requireEvent(eventId, ["admin", "weighin"]);
-  if (event.status === "closed") throw new Error("Evento encerrado para pesagens.");
+  if (event.status !== "open") throw new Error("Abra o evento antes de registrar pesagens.");
   const input = z.object({ registrationId: z.uuid(), decision: z.enum(["fit", "rejected", "withdrawn"]),
     source: z.enum(["online", "paper"]), paperReference: z.string().trim().max(160),
     weight: z.union([z.literal(""), z.coerce.number().positive().max(500)]),

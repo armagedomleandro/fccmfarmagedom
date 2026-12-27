@@ -7,6 +7,7 @@ import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { database } from "@/db/client";
 import { auditLog, categories, events, registrations } from "@/db/schema";
 import { requireEvent, requireUser } from "@/lib/access";
+import { parseFortalezaLocalDateTime } from "@/lib/dates";
 
 const eventInput = z.object({
   name: z.string().trim().min(3).max(160),
@@ -31,11 +32,7 @@ export async function createEvent(form: FormData) {
 
 function localDateTime(value: FormDataEntryValue | null) {
   if (!value) return null;
-  const input = String(value);
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input)) throw new Error("Data e hora inválidas.");
-  const result = new Date(`${input}:00-03:00`);
-  if (Number.isNaN(result.getTime())) throw new Error("Data e hora inválidas.");
-  return result;
+  return parseFortalezaLocalDateTime(String(value));
 }
 
 export async function updateEvent(eventId: string, form: FormData) {

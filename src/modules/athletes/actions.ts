@@ -51,7 +51,7 @@ function ageAt(birthDate: string, atDate: string) {
 
 export async function registerAthlete(eventId: string, form: FormData) {
   const { user, event } = await requireEvent(eventId, ["admin", "credentialing"]);
-  if (event.status === "closed") throw new Error("Evento encerrado para inscrições.");
+  if (event.status !== "open") throw new Error("Abra o evento antes de confirmar inscrições.");
   const athleteId = uuid.parse(form.get("athleteId"));
   const trainerName = z.string().trim().max(160).parse(String(form.get("trainerName") ?? ""));
   const ids = [...new Set(form.getAll("categoryId").map(String))].map((id) => uuid.parse(id));

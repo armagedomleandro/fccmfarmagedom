@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { database } from "@/db/client";
 import { athletes, cancellationRequests, categories, registrations } from "@/db/schema";
 import { requireEvent } from "@/lib/access";
+import { withinWindow } from "@/lib/dates";
 import { AddressFields } from "@/components/app/address-fields";
 import { confirmSignedRegistration, createAthlete, processCancellation, registerAthlete, reinstateRegistration, requestCancellation, updateTrainer, withdrawRegistration } from "@/modules/athletes/actions";
 
@@ -33,6 +34,8 @@ export default async function AthletesPage({ params, searchParams }: {
   const options = await db.select().from(categories).where(and(eq(categories.eventId, eventId), eq(categories.state, "open")))
     .orderBy(categories.sortOrder, categories.name);
   const canEdit = roles.includes("admin") || roles.includes("credentialing");
+  const registrationOpen = event.status === "open" && withinWindow(new Date(), event.registrationOpensAt, event.registrationClosesAt);
+  const canRegister = event.status === "open" && (registrationOpen || roles.includes("admin"));
   const dateTime = (date: Date) => new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short", timeStyle: "short", timeZone: event.timezone,
   }).format(date);
@@ -95,12 +98,14 @@ export default async function AthletesPage({ params, searchParams }: {
         <label>Nascimento<input type="date" name="birthDate" required /></label>
         <AddressFields /><button>Cadastrar</button></form></section>
       <section className="panel"><h2>Inscrever no evento</h2><p className="muted">Só atletas cadastrados aparecem na lista. A inscrição pode ter várias categorias e um treinador. Depois de confirmar, imprima a ficha individual para assinatura.</p>
+        {!registrationOpen && <p className="muted" role="status">{event.status !== "open" ? "Evento em preparação ou encerrado: novas inscrições bloqueadas." : roles.includes("admin") ? "Fora do prazo: informe uma justificativa administrativa para cada inscrição." : "Inscrições fora do prazo para a equipe de credenciamento."}</p>}
+        {canRegister &&
         <form action={registerAthlete.bind(null, eventId)} className="stack-form"><label>Atleta<select name="athleteId" required><option value="">Selecione</option>{allAthletes.map((a) => <option key={a.id} value={a.id}>{a.fullName} — {a.birthDate}</option>)}</select></label>
           <label>Nome do treinador<input name="trainerName" maxLength={160} placeholder="Será exibido na súmula" /></label>
           <fieldset><legend>Categorias</legend>{options.map((category) => <label className="check-row" key={category.id}><input type="checkbox" name="categoryId" value={category.id} />{category.division} — {category.name}</label>)}</fieldset>
           <details><summary>Autorização de responsável, se menor</summary><label>Nome do responsável<input name="guardianName" /></label>
             <label>Referência da autorização assinada<input name="consentReference" /></label><label className="check-row"><input type="checkbox" name="consentConfirmed" />Autorização conferida</label></details>
-          <label>Motivo de exceção fora do prazo (apenas administrador)<input name="exceptionReason" minLength={10} /></label>
-          <button className="primary-button" disabled={!options.length}>Confirmar inscrição</button></form></section></>}
+          {roles.includes("admin") && !registrationOpen && <label>Motivo da exceção fora do prazo<input name="exceptionReason" minLength={10} maxLength={500} required /></label>}
+          <button className="primary-button" disabled={!options.length}>Confirmar inscrição</button></form>}</section></>}
   </>;
 }
